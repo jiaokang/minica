@@ -351,14 +351,13 @@ public class CertService {
                     cert.getSubjectX500Principal().getEncoded());
             org.bouncycastle.asn1.x500.RDN[] rdns = name.getRDNs();
             StringBuilder sb = new StringBuilder();
-            // RFC 2253 顺序（逆序输出与 JDK 一致）
-            for (int i = rdns.length - 1; i >= 0; i--) {
+            // 按证书 ASN.1 编码原始顺序输出（C,ST,L,O,OU,CN）
+            for (int i = 0; i < rdns.length; i++) {
                 org.bouncycastle.asn1.x500.AttributeTypeAndValue atv =
                         rdns[i].getFirst();
                 String oid = atv.getType().getId();
                 String val = org.bouncycastle.asn1.x500.style.IETFUtils
                         .valueToString(atv.getValue());
-                // 将 OID 转为可读缩写（CN/O/OU/C/ST/L 等）
                 String abbr = oidToAbbr(oid);
                 if (sb.length() > 0) sb.append(',');
                 sb.append(abbr).append('=').append(val);
