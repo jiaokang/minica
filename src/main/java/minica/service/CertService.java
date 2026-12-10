@@ -8,13 +8,16 @@ import minica.repo.CertificateRepo;
 import org.bouncycastle.asn1.ASN1Encodable;
 import org.bouncycastle.asn1.ASN1ObjectIdentifier;
 import org.bouncycastle.asn1.DERIA5String;
+import org.bouncycastle.asn1.DERPrintableString;
 import org.bouncycastle.asn1.gm.GMObjectIdentifiers;
+import org.bouncycastle.asn1.x500.AttributeTypeAndValue;
+import org.bouncycastle.asn1.x500.RDN;
 import org.bouncycastle.asn1.x500.X500Name;
 import org.bouncycastle.asn1.x500.X500NameBuilder;
 import org.bouncycastle.asn1.x500.style.BCStyle;
+import org.bouncycastle.asn1.x500.style.IETFUtils;
 import org.bouncycastle.asn1.x500.style.RFC4519Style;
 import org.bouncycastle.asn1.x509.X509ObjectIdentifiers;
-import org.bouncycastle.asn1.DERUTF8String;
 import org.bouncycastle.asn1.x509.*;
 import org.bouncycastle.asn1.x9.X9ObjectIdentifiers;
 import org.bouncycastle.cert.X509CertificateHolder;
@@ -42,12 +45,15 @@ import java.util.Base64;
 import java.util.Calendar;
 import java.util.Date;
 import java.util.Optional;
+import java.util.regex.Pattern;
 
 @Service
 public class CertService {
 
     private static final Logger log = LoggerFactory.getLogger(CertService.class);
     private static final String BC = BouncyCastleProvider.PROVIDER_NAME;
+    /** RFC 5280: countryName 必须是两位字母的 PrintableString */
+    private static final Pattern COUNTRY_CODE = Pattern.compile("[A-Za-z]{2}");
 
     private final CaService caService;
     private final KeyService keyService;
@@ -74,23 +80,21 @@ public class CertService {
     // ─── 申请 ───────────────────────────────────────────────────────────────
 
     /**
-     * 申请证书（单/双）
+     * 申请证书（单/双）。主题一律取 PKCS#10 里的 subject，不接受外部覆盖或改写。
      *
      * @param csrB64        Base64 DER PKCS#10
      * @param validityMonths 有效期月数
      * @param dual           true=双证书
      * @param caRef          可为 null（按算法选默认根）
-     * @param subjectOverride 可为 null（使用 CSR 主题）
      * @param keyId          外部关联标识
      */
     public IssueResult apply(String csrB64, int validityMonths, boolean dual,
-                             String caRef, String subjectOverride, String keyId) throws Exception {
+                             String caRef, String keyId) throws Exception {
         validateValidity(validityMonths);
         JcaPKCS10CertificationRequest csr = parseCsr(csrB64);
         PublicKey signPubKey = csr.getPublicKey();
         String algo = detectAlgo(signPubKey);
-        X500Name subject = subjectOverride != null
-                ? buildUtf8X500Name(subjectOverride) : csr.getSubject();
+        X500Name subject = csr.getSubject();
         CaRoot ca = resolveCa(caRef, algo);
 
         X509Certificate signCert = signCert(subject, signPubKey, validityMonths, ca, true);
@@ -260,6 +264,8 @@ public class CertService {
 
     private X509Certificate signCert(X500Name subject, PublicKey pubKey, int validityMonths,
                                       CaRoot ca, boolean isSign) throws Exception {
+        // 主题只做编码规范化（C 必须是 PrintableString），不改变字段和值
+        subject = normalizeSubject(subject);
         boolean rsa = "RSA".equalsIgnoreCase(ca.getAlgo());
         String signAlg = rsa ? "SHA256withRSA" : "SM3withSM2";
 
@@ -346,28 +352,29 @@ public class CertService {
     }
 
     /**
-     * 将 DN 字符串（如 "CN=张三,O=测试,C=CN"）解析后，所有字段强制使用 UTF8String 编码，
-     * 避免 BC 默认用 PrintableString 导致中文乱码。
+     * 主题规范化：字段与顺序完全保留 CSR 中的声明，只把 C 按 RFC 5280 的要求
+     * （countryName ::= PrintableString SIZE(2)）重新编码，并校验必须是两位字母。
+     * 其余属性一律不动，避免 CA 自由改写申请者主体。
      */
-    public static X500Name buildUtf8X500Name(String dn) {
-        // 先用 BC 解析 DN 字符串，得到 RDN 列表（顺序已正确）
-        X500Name parsed = new X500Name(BCStyle.INSTANCE, dn);
-        org.bouncycastle.asn1.x500.RDN[] rdns = parsed.getRDNs();
+    public static X500Name normalizeSubject(X500Name subject) {
         X500NameBuilder builder = new X500NameBuilder(BCStyle.INSTANCE);
-        // 逆序遍历（BC X500NameBuilder.build() 会再逆一次，最终顺序与输入一致）
-        for (int i = rdns.length - 1; i >= 0; i--) {
-            org.bouncycastle.asn1.x500.AttributeTypeAndValue atv = rdns[i].getFirst();
-            ASN1ObjectIdentifier oid = atv.getType();
-            // 取原始字符串值
-            String val;
-            org.bouncycastle.asn1.ASN1Primitive prim = atv.getValue().toASN1Primitive();
-            if (prim instanceof org.bouncycastle.asn1.ASN1String) {
-                val = ((org.bouncycastle.asn1.ASN1String) prim).getString();
-            } else {
-                val = org.bouncycastle.asn1.x500.style.IETFUtils.valueToString(atv.getValue());
+        for (RDN rdn : subject.getRDNs()) {
+            AttributeTypeAndValue[] atvs = rdn.getTypesAndValues();
+            AttributeTypeAndValue[] kept = new AttributeTypeAndValue[atvs.length];
+            for (int i = 0; i < atvs.length; i++) {
+                AttributeTypeAndValue atv = atvs[i];
+                if (BCStyle.C.equals(atv.getType())) {
+                    String val = IETFUtils.valueToString(atv.getValue());
+                    if (!COUNTRY_CODE.matcher(val).matches()) {
+                        throw new IllegalArgumentException(
+                                "CSR 中 C 必须是两位字母国家代码，当前: " + val);
+                    }
+                    kept[i] = new AttributeTypeAndValue(atv.getType(), new DERPrintableString(val));
+                } else {
+                    kept[i] = atv;
+                }
             }
-            // 强制 UTF8String 编码
-            builder.addRDN(oid, new DERUTF8String(val));
+            builder.addMultiValuedRDN(kept);
         }
         return builder.build();
     }

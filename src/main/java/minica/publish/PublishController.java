@@ -2,6 +2,7 @@ package minica.publish;
 
 import minica.service.CaService;
 import minica.service.CrlService;
+import org.springframework.http.CacheControl;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
@@ -45,6 +46,9 @@ public class PublishController {
         if (crl == null) return ResponseEntity.notFound().build();
         return ResponseEntity.ok()
                 .contentType(MediaType.parseMediaType("application/pkix-crl"))
+                // 禁止客户端缓存，避免拿到不带最新吊销记录的旧 CRL
+                .cacheControl(CacheControl.noStore())
+                .header("Pragma", "no-cache")
                 .body(crl);
     }
 

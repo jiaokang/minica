@@ -9,7 +9,12 @@ import minica.service.KeyService;
 import minica.config.MiniCaProperties;
 import minica.repo.CaRootRepo;
 import minica.repo.CaStateRepo;
+import org.bouncycastle.asn1.ASN1Primitive;
+import org.bouncycastle.asn1.ASN1String;
+import org.bouncycastle.asn1.x500.AttributeTypeAndValue;
+import org.bouncycastle.asn1.x500.RDN;
 import org.bouncycastle.asn1.x500.X500Name;
+import org.bouncycastle.asn1.x500.style.BCStyle;
 import org.bouncycastle.asn1.x509.SubjectPublicKeyInfo;
 import org.bouncycastle.jce.provider.BouncyCastleProvider;
 import org.bouncycastle.operator.ContentSigner;
@@ -78,20 +83,38 @@ public class MiniCaIntegrationTest {
         return Base64.getEncoder().encodeToString(csr.getEncoded());
     }
 
-    // ─── 测试：中文 DN UTF8 编码（subjectOverride）─────────────────────────────
+    // ─── 测试：主体规范化（C 转 PrintableString，其余字段原样保留）─────────────
 
     @Test
-    public void testChineseDnUtf8() throws Exception {
-        String dn = "CN=焦康,OU=测试证书,O=测试证书,L=济南,C=CN";
-        X500Name name = CertService.buildUtf8X500Name(dn);
-        String result = name.toString();
-        System.out.println("DN result: " + result);
-        // BC X500Name.toString() 是逆序（RFC2253），逐字段验证包含即可
-        assertTrue(result.contains("CN=焦康"),   "CN 应为焦康，实际: " + result);
-        assertTrue(result.contains("OU=测试证书"), "OU 应为测试证书，实际: " + result);
-        assertTrue(result.contains("O=测试证书"),  "O 应为测试证书，实际: " + result);
-        assertTrue(result.contains("L=济南"),      "L 应为济南，实际: " + result);
-        assertTrue(result.contains("C=CN"),        "C 应为 CN，实际: " + result);
+    public void testSubjectNormalize() throws Exception {
+        X500Name src = new X500Name(BCStyle.INSTANCE, "CN=焦康,OU=测试证书,O=测试证书,L=济南,C=CN");
+        X500Name name = CertService.normalizeSubject(src);
+        System.out.println("DN result: " + name);
+
+        boolean cFound = false;
+        for (RDN rdn : name.getRDNs()) {
+            AttributeTypeAndValue atv = rdn.getFirst();
+            if (!BCStyle.C.equals(atv.getType())) continue;
+            cFound = true;
+            ASN1Primitive prim = atv.getValue().toASN1Primitive();
+            assertEquals(0x13, prim.getEncoded()[0] & 0xFF, "C 必须是 PrintableString");
+            assertEquals("CN", ((ASN1String) prim).getString());
+        }
+        assertTrue(cFound, "主题里应保留 C 字段");
+        // 其余字段与值不得被改写
+        String s = name.toString();
+        assertTrue(s.contains("CN=焦康"), "CN 应保留，实际: " + s);
+        assertTrue(s.contains("OU=测试证书"), "OU 应保留，实际: " + s);
+        assertTrue(s.contains("O=测试证书"), "O 应保留，实际: " + s);
+        assertTrue(s.contains("L=济南"), "L 应保留，实际: " + s);
+    }
+
+    @Test
+    public void testSubjectRejectsBadCountry() {
+        X500Name bad = new X500Name(BCStyle.INSTANCE, "CN=焦康,C=-ý");
+        assertThrows(IllegalArgumentException.class,
+                () -> CertService.normalizeSubject(bad), "非法 C 应被拒绝");
+        System.out.println("非法 C 已被拒绝");
     }
 
     // ─── 测试：SM2 单证签发 ───────────────────────────────────────────────────
@@ -99,7 +122,7 @@ public class MiniCaIntegrationTest {
     @Test
     public void testSm2SingleCert() throws Exception {
         String csr = sm2Csr("CN=张三,O=测试,C=CN");
-        CertService.IssueResult r = certService.apply(csr, 12, false, null, null, "test-sm2-single");
+        CertService.IssueResult r = certService.apply(csr, 12, false, null, "test-sm2-single");
         assertNotNull(r.signCert);
         assertNull(r.encCert);
         // 验证 keyUsage
@@ -117,7 +140,7 @@ public class MiniCaIntegrationTest {
     @Test
     public void testSm2DualCert() throws Exception {
         String csr = sm2Csr("CN=李四,O=测试,C=CN");
-        CertService.IssueResult r = certService.apply(csr, 12, true, null, null, "test-sm2-dual");
+        CertService.IssueResult r = certService.apply(csr, 12, true, null, "test-sm2-dual");
         assertNotNull(r.signCert);
         assertNotNull(r.encCert);
         assertNotNull(r.encKeyDer);
@@ -139,7 +162,7 @@ public class MiniCaIntegrationTest {
     @Test
     public void testRsaSingleCert() throws Exception {
         String csr = rsaCsr("CN=王五,O=测试,C=CN");
-        CertService.IssueResult r = certService.apply(csr, 6, false, null, null, "test-rsa-single");
+        CertService.IssueResult r = certService.apply(csr, 6, false, null, "test-rsa-single");
         assertNotNull(r.signCert);
         assertEquals("SHA256withRSA", r.signCert.getSigAlgName().toUpperCase().replace("WITHRSA","withRSA")
                 .replace("SHA256WITHRSA", "SHA256withRSA"));
@@ -151,7 +174,7 @@ public class MiniCaIntegrationTest {
     @Test
     public void testExtend() throws Exception {
         String csr = sm2Csr("CN=赵六,O=测试,C=CN");
-        CertService.IssueResult r1 = certService.apply(csr, 12, false, null, null, "test-extend");
+        CertService.IssueResult r1 = certService.apply(csr, 12, false, null, "test-extend");
         String oldSn = CertService.normSn(r1.signCert);
 
         CertService.IssueResult r2 = certService.extend(oldSn, 24, null);
@@ -169,7 +192,7 @@ public class MiniCaIntegrationTest {
     @Test
     public void testRevoke() throws Exception {
         String csr = sm2Csr("CN=吊销测试,O=测试,C=CN");
-        CertService.IssueResult r = certService.apply(csr, 12, false, null, null, "test-revoke");
+        CertService.IssueResult r = certService.apply(csr, 12, false, null, "test-revoke");
         String sn = CertService.normSn(r.signCert);
 
         CertService.RevokeResult rv = certService.revoke(sn, "keyCompromise", false);
@@ -195,7 +218,7 @@ public class MiniCaIntegrationTest {
     @Test
     public void testChange() throws Exception {
         String csr1 = sm2Csr("CN=变更前,O=测试,C=CN");
-        CertService.IssueResult r1 = certService.apply(csr1, 12, false, null, null, "test-change");
+        CertService.IssueResult r1 = certService.apply(csr1, 12, false, null, "test-change");
         String oldSn = CertService.normSn(r1.signCert);
 
         String csr2 = sm2Csr("CN=变更后,O=测试,C=CN");
@@ -215,7 +238,7 @@ public class MiniCaIntegrationTest {
     @Test
     public void testReissue() throws Exception {
         String csr1 = sm2Csr("CN=补办前,O=测试,C=CN");
-        CertService.IssueResult r1 = certService.apply(csr1, 12, false, null, null, "test-reissue");
+        CertService.IssueResult r1 = certService.apply(csr1, 12, false, null, "test-reissue");
         String oldSn = CertService.normSn(r1.signCert);
 
         String csr2 = sm2Csr("CN=补办后,O=测试,C=CN");
@@ -233,7 +256,7 @@ public class MiniCaIntegrationTest {
     public void testCrl() throws Exception {
         // 先签发并吊销一张证书
         String csr = sm2Csr("CN=CRL测试,O=测试,C=CN");
-        CertService.IssueResult r = certService.apply(csr, 12, false, null, null, "test-crl");
+        CertService.IssueResult r = certService.apply(csr, 12, false, null, "test-crl");
         String sn = CertService.normSn(r.signCert);
         certService.revoke(sn, "unspecified", false);
 
@@ -251,6 +274,40 @@ public class MiniCaIntegrationTest {
         System.out.println("CRL 验证通过，大小=" + crlDer.length + " bytes，包含 sn=" + sn);
     }
 
+    // ─── 测试：吊销原因写入 CRL ───────────────────────────────────────────────
+
+    @Test
+    public void testCrlReasonMapping() throws Exception {
+        String csr = sm2Csr("CN=CRL原因测试,O=测试,C=CN");
+        CertService.IssueResult r = certService.apply(csr, 12, false, null, "test-crl-reason");
+        String sn = CertService.normSn(r.signCert);
+        String caRef = certService.findBySn(sn).getCaRef();
+
+        certService.revoke(sn, "affiliationChanged", false);
+        java.security.cert.X509CRL crl = parseCrl(crlService.getCrl(caRef));
+        java.security.cert.X509CRLEntry entry = crl.getRevokedCertificate(new java.math.BigInteger(sn, 16));
+        assertNotNull(entry, "CRL 应包含已吊销序列号");
+        assertEquals(java.security.cert.CRLReason.AFFILIATION_CHANGED, entry.getRevocationReason(),
+                "affiliationChanged 应写入 CRL");
+
+        // unspecified 按 RFC 5280 应当省略 reasonCode 扩展
+        String csr2 = sm2Csr("CN=CRL未指定原因,O=测试,C=CN");
+        CertService.IssueResult r2 = certService.apply(csr2, 12, false, null, "test-crl-reason2");
+        String sn2 = CertService.normSn(r2.signCert);
+        certService.revoke(sn2, "unspecified", false);
+        java.security.cert.X509CRL crl2 = parseCrl(crlService.getCrl(caRef));
+        java.security.cert.X509CRLEntry entry2 = crl2.getRevokedCertificate(new java.math.BigInteger(sn2, 16));
+        assertNotNull(entry2, "CRL 应包含已吊销序列号");
+        assertNull(entry2.getRevocationReason(), "unspecified 不应写 reasonCode 扩展");
+        System.out.println("吊销原因映射验证通过");
+    }
+
+    private static java.security.cert.X509CRL parseCrl(byte[] der) throws Exception {
+        return (java.security.cert.X509CRL) java.security.cert.CertificateFactory
+                .getInstance("X.509", "BC")
+                .generateCRL(new java.io.ByteArrayInputStream(der));
+    }
+
     // ─── 测试：有效期越界 ─────────────────────────────────────────────────────
 
     @Test
@@ -258,10 +315,10 @@ public class MiniCaIntegrationTest {
         String csr = sm2Csr("CN=边界测试,C=CN");
         // 0 月：非法
         assertThrows(IllegalArgumentException.class,
-                () -> certService.apply(csr, 0, false, null, null, null));
+                () -> certService.apply(csr, 0, false, null, null));
         // 37 月（超过默认 36）：非法
         assertThrows(IllegalArgumentException.class,
-                () -> certService.apply(csr, 37, false, null, null, null));
+                () -> certService.apply(csr, 37, false, null, null));
         System.out.println("有效期边界校验通过");
     }
 
@@ -271,7 +328,7 @@ public class MiniCaIntegrationTest {
     public void testInvalidCsrRejected() {
         String fakeCsr = Base64.getEncoder().encodeToString(new byte[128]);
         assertThrows(Exception.class,
-                () -> certService.apply(fakeCsr, 12, false, null, null, null));
+                () -> certService.apply(fakeCsr, 12, false, null, null));
         System.out.println("伪造 CSR 已被拒绝");
     }
 }

@@ -37,6 +37,18 @@ public class CaStateRepo {
         }
     }
 
+    /** CRL 缓存是否还新鲜：超过 24 小时视为过期，调用方应重新生成 */
+    public boolean isCrlFresh(String caRef) {
+        try {
+            String ts = jdbc.queryForObject(
+                    "SELECT updated_at FROM ca_state WHERE ca_ref=?", String.class, caRef);
+            if (ts == null) return false;
+            return LocalDateTime.parse(ts).isAfter(LocalDateTime.now().minusHours(24));
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
     public void ensureExists(String caRef) {
         jdbc.update("INSERT INTO ca_state(ca_ref,crl_number,updated_at) VALUES(?,0,?) " +
                 "ON CONFLICT(ca_ref) DO NOTHING", caRef, LocalDateTime.now().toString());

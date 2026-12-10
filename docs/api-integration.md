@@ -77,7 +77,6 @@ POST /api/v1/certs
   "validityMonths": 12,
   "certType": "sign",
   "caRef": "root-sm2-default",
-  "subject": "CN=张三,O=测试公司,C=CN",
   "keyId": "app-user-42"
 }
 ```
@@ -88,8 +87,11 @@ POST /api/v1/certs
 | `validityMonths` | int | ✓ | 有效期月数，1-36 |
 | `certType` | string | | `sign`（默认）单签名证；`dual` 同时签发配对加密证 |
 | `caRef` | string | | 指定 CA，缺省按 CSR 算法选默认根（SM2→root-sm2-default，RSA→root-rsa-default） |
-| `subject` | string | | 覆盖 CSR 主题 DN，缺省使用 CSR 中的 subject |
 | `keyId` | string | | 调用方自定义关联标识，原样存储可用于查询 |
+
+> 证书主题（subject DN）**只取自 CSR**，不接受外部覆盖：CA 只按 RFC 5280 对编码做规范化
+> （`C` 必须是两位字母、以 PrintableString 编码），字段与顺序保持 CSR 中的声明。
+> 旧客户端如果仍传 `subject`，该字段会被忽略。
 
 **响应 `201`**
 

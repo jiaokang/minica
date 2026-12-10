@@ -53,9 +53,9 @@ public class ApiController {
             int months = intVal(body, "validityMonths", 12);
             boolean dual = "dual".equalsIgnoreCase(str(body, "certType"));
             String caRef = str(body, "caRef");
-            String subject = str(body, "subject");
             String keyId = str(body, "keyId");
-            IssueResult r = certService.apply(csr, months, dual, caRef, subject, keyId);
+            // 主题只取 PKCS#10 中的 subject；旧客户端若仍传 subject 一律忽略
+            IssueResult r = certService.apply(csr, months, dual, caRef, keyId);
             return ResponseEntity.status(HttpStatus.CREATED).body(toIssueMap(r));
         } catch (IllegalArgumentException e) {
             return error(HttpStatus.BAD_REQUEST, "invalid_request", e.getMessage());
@@ -217,6 +217,9 @@ public class ApiController {
         if (crl == null) return ResponseEntity.notFound().build();
         HttpHeaders headers = new HttpHeaders();
         headers.setContentType(MediaType.parseMediaType("application/pkix-crl"));
+        // 禁止浏览器/代理缓存，否则吊销后可能下载到旧 CRL
+        headers.setCacheControl("no-store, no-cache, must-revalidate");
+        headers.setPragma("no-cache");
         return ResponseEntity.ok().headers(headers).body(crl);
     }
 

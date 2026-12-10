@@ -103,17 +103,32 @@ public class CrlService {
 
     public byte[] getCrl(String caRef) {
         byte[] cached = caStateRepo.getCrl(caRef);
-        if (cached != null) return cached;
-        return rebuild(caRef);
+        // 缓存过期（超过 24h）就重建，避免下载到不带最新吊销记录的旧 CRL
+        if (cached != null && caStateRepo.isCrlFresh(caRef)) return cached;
+        byte[] rebuilt = rebuild(caRef);
+        return rebuilt != null ? rebuilt : cached;
     }
 
+    /**
+     * 吊销原因 → CRLReason 编码（RFC 5280 §5.3.1 的 9 个标准取值）。
+     * unspecified(0) 按规范应当省略该扩展，BC 会自动省略；removeFromCRL(8) 只用于增量 CRL，
+     * 普通吊销不接受该值。
+     */
     private static int toReasonCode(String reason) {
         if (reason == null) return CRLReason.unspecified;
-        switch (reason) {
-            case "keyCompromise": return CRLReason.keyCompromise;
-            case "superseded": return CRLReason.superseded;
+        switch (reason.trim()) {
+            case "keyCompromise":        return CRLReason.keyCompromise;
+            case "cACompromise":         return CRLReason.cACompromise;
+            case "affiliationChanged":   return CRLReason.affiliationChanged;
+            case "superseded":           return CRLReason.superseded;
             case "cessationOfOperation": return CRLReason.cessationOfOperation;
-            default: return CRLReason.unspecified;
+            case "certificateHold":      return CRLReason.certificateHold;
+            case "privilegeWithdrawn":   return CRLReason.privilegeWithdrawn;
+            case "aACompromise":         return CRLReason.aACompromise;
+            case "unspecified":          return CRLReason.unspecified;
+            default:
+                log.warn("未知吊销原因 [{}]，按 unspecified 处理（CRL 中不体现原因）", reason);
+                return CRLReason.unspecified;
         }
     }
 }
