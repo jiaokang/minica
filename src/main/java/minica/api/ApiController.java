@@ -244,8 +244,8 @@ public class ApiController {
         m.put("encCertSn", r.encCert != null ? CertService.normSn(r.encCert) : null);
         m.put("encKey", r.encKeyDer != null ? Base64.getEncoder().encodeToString(r.encKeyDer) : null);
         m.put("oldCertSn", r.oldCertSn);
-        m.put("notBefore", r.signCert.getNotBefore().toString());
-        m.put("notAfter", r.signCert.getNotAfter().toString());
+        m.put("notBefore", fmtDate(r.signCert.getNotBefore()));
+        m.put("notAfter", fmtDate(r.signCert.getNotAfter()));
         return m;
     }
 
@@ -255,10 +255,10 @@ public class ApiController {
         m.put("certType", c.getCertType());
         m.put("keyAlgo", c.getKeyAlgo());
         m.put("subject", c.getSubjectDn());
-        m.put("notBefore", c.getNotBefore());
-        m.put("notAfter", c.getNotAfter());
+        m.put("notBefore", fmtIso(c.getNotBefore()));
+        m.put("notAfter", fmtIso(c.getNotAfter()));
         m.put("status", c.getStatus());
-        m.put("revokedAt", c.getRevokedAt());
+        m.put("revokedAt", fmtIso(c.getRevokedAt()));
         m.put("revokeReason", c.getRevokeReason());
         m.put("pairCertSn", c.getPairCertSn());
         m.put("origin", c.getOrigin());
@@ -271,6 +271,27 @@ public class ApiController {
         return m;
     }
 
+    private static final java.time.format.DateTimeFormatter DT_FMT =
+            java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
+
+    /** java.util.Date → yyyy-MM-dd HH:mm:ss */
+    private static String fmtDate(java.util.Date d) {
+        if (d == null) return null;
+        return java.time.LocalDateTime
+                .ofInstant(d.toInstant(), java.time.ZoneId.systemDefault())
+                .format(DT_FMT);
+    }
+
+    /** LocalDateTime ISO 字符串 → yyyy-MM-dd HH:mm:ss（兼容带 T 和带空格两种） */
+    private static String fmtIso(String iso) {
+        if (iso == null || iso.trim().isEmpty()) return null;
+        try {
+            return iso.substring(0, 10) + " " + iso.substring(11, 19);
+        } catch (Exception e) {
+            return iso;
+        }
+    }
+
     private static String toPem(byte[] der) {
         String b64 = Base64.getMimeEncoder(64, new byte[]{'\n'}).encodeToString(der);
         return "-----BEGIN CERTIFICATE-----\n" + b64 + "\n-----END CERTIFICATE-----\n";
@@ -280,7 +301,7 @@ public class ApiController {
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("error", code);
         body.put("message", msg);
-        body.put("timestamp", java.time.LocalDateTime.now().toString());
+        body.put("timestamp", java.time.LocalDateTime.now().format(DT_FMT));
         return ResponseEntity.status(status).body(body);
     }
 
