@@ -178,7 +178,7 @@ public class CaService {
         root.setCaRef(caRef);
         root.setAlias(alias);
         root.setAlgo(algo);
-        root.setSubjectDn(cert.getSubjectX500Principal().getName());
+        root.setSubjectDn(CertService.parseSubjectDn(cert));
         root.setSource("imported");
         root.setHasKey(hasKey);
         root.setDefault(false);

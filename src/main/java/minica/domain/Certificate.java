@@ -26,6 +26,20 @@ public class Certificate {
         return "valid";
     }
 
+    // ── 页面友好的时间格式（yyyy-MM-dd HH:mm）──
+    private static String fmt(String iso) {
+        if (iso == null || iso.length() < 16) return iso;
+        try {
+            return iso.substring(0, 10) + " " + iso.substring(11, 16);
+        } catch (Exception e) {
+            return iso;
+        }
+    }
+    public String getNotBeforeFmt() { return fmt(notBefore); }
+    public String getNotAfterFmt()  { return fmt(notAfter); }
+    public String getRevokedAtFmt(){ return fmt(revokedAt); }
+    public String getCreatedAtFmt() { return fmt(createdAt); }
+
     public String getCertSn() { return certSn; }
     public void setCertSn(String certSn) { this.certSn = certSn; }
     public String getCertType() { return certType; }

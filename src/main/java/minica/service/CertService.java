@@ -313,7 +313,7 @@ public class CertService {
         c.setCertSn(normSn(x509));
         c.setCertType(certType);
         c.setKeyAlgo(algo);
-        c.setSubjectDn(x509.getSubjectX500Principal().getName());
+        c.setSubjectDn(parseSubjectDn(x509));
         c.setCaRef(caRef);
         c.setPairCertSn(pairCertSn);
         c.setEncKeyDer(encKeyDer);
@@ -338,6 +338,49 @@ public class CertService {
 
     private static String toIso(Date d) {
         return LocalDateTime.ofInstant(d.toInstant(), ZoneId.systemDefault()).toString();
+    }
+
+    /**
+     * 兼容 PrintableString / UTF8String / BMPString 等编码的 Subject DN 读取。
+     * JDK 自带的 getSubjectX500Principal().getName() 对 PrintableString 中的中文或
+     * 特殊字符会乱码；用 BC X500Name + IETFUtils 能正确解码所有 ASN.1 字符串类型。
+     */
+    public static String parseSubjectDn(X509Certificate cert) {
+        try {
+            X500Name name = X500Name.getInstance(
+                    cert.getSubjectX500Principal().getEncoded());
+            org.bouncycastle.asn1.x500.RDN[] rdns = name.getRDNs();
+            StringBuilder sb = new StringBuilder();
+            // RFC 2253 顺序（逆序输出与 JDK 一致）
+            for (int i = rdns.length - 1; i >= 0; i--) {
+                org.bouncycastle.asn1.x500.AttributeTypeAndValue atv =
+                        rdns[i].getFirst();
+                String oid = atv.getType().getId();
+                String val = org.bouncycastle.asn1.x500.style.IETFUtils
+                        .valueToString(atv.getValue());
+                // 将 OID 转为可读缩写（CN/O/OU/C/ST/L 等）
+                String abbr = oidToAbbr(oid);
+                if (sb.length() > 0) sb.append(',');
+                sb.append(abbr).append('=').append(val);
+            }
+            return sb.toString();
+        } catch (Exception e) {
+            // 降级到 JDK 默认
+            return cert.getSubjectX500Principal().getName();
+        }
+    }
+
+    private static String oidToAbbr(String oid) {
+        switch (oid) {
+            case "2.5.4.3":  return "CN";
+            case "2.5.4.6":  return "C";
+            case "2.5.4.7":  return "L";
+            case "2.5.4.8":  return "ST";
+            case "2.5.4.10": return "O";
+            case "2.5.4.11": return "OU";
+            case "1.2.840.113549.1.9.1": return "EMAILADDRESS";
+            default: return oid;
+        }
     }
 
     private void validateValidity(int months) {

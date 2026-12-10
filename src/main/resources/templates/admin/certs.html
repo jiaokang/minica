@@ -132,7 +132,9 @@
           <th>主题 CN</th>
           <th>算法</th>
           <th>类型</th>
+          <th>有效期自</th>
           <th>有效期至</th>
+          <th>签发时间</th>
           <th>状态</th>
           <th>来源</th>
           <th>操作</th>
@@ -150,7 +152,9 @@
             <span th:if="${cert.certType=='sign'}" class="badge" style="background:#e0e7ff;color:#1e3a8a">签名</span>
             <span th:if="${cert.certType=='enc'}"  class="badge" style="background:#fce7f3;color:#831843">加密</span>
           </td>
-          <td class="mono text-xs" th:text="${#strings.abbreviate(cert.notAfter,10)}"></td>
+          <td class="mono text-xs" th:text="${cert.notBeforeFmt}"></td>
+          <td class="mono text-xs" th:text="${cert.notAfterFmt}"></td>
+          <td class="mono text-xs" th:text="${cert.createdAtFmt}"></td>
           <td>
             <span th:if="${cert.status=='valid'}"   class="badge badge-green">✔ 有效</span>
             <span th:if="${cert.status=='revoked'}" class="badge badge-red">⛔ 已吊销</span>

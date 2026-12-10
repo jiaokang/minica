@@ -96,11 +96,11 @@
     </div>
     <div class="field-card">
       <div class="field-label">生效时间</div>
-      <div class="field-value mono text-xs" th:text="${cert.notBefore}"></div>
+      <div class="field-value mono text-xs" th:text="${cert.notBeforeFmt}"></div>
     </div>
     <div class="field-card">
       <div class="field-label">到期时间</div>
-      <div class="field-value mono text-xs" th:text="${cert.notAfter}"></div>
+      <div class="field-value mono text-xs" th:text="${cert.notAfterFmt}"></div>
     </div>
     <div class="field-card">
       <div class="field-label">来源</div>
@@ -116,7 +116,7 @@
     </div>
     <div class="field-card" th:if="${cert.revokedAt}">
       <div class="field-label">吊销时间</div>
-      <div class="field-value mono text-xs" style="color:#dc2626" th:text="${cert.revokedAt}"></div>
+      <div class="field-value mono text-xs" style="color:#dc2626" th:text="${cert.revokedAtFmt}"></div>
     </div>
     <div class="field-card" th:if="${cert.revokeReason}">
       <div class="field-label">吊销原因</div>
