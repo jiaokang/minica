@@ -1,0 +1,4 @@
+# 统一使用 LF，Windows checkout 不自动转 CRLF
+* text=auto eol=lf
+*.bat text eol=crlf
+*.cmd text eol=crlf
