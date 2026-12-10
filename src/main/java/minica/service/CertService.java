@@ -10,6 +10,11 @@ import org.bouncycastle.asn1.ASN1ObjectIdentifier;
 import org.bouncycastle.asn1.DERIA5String;
 import org.bouncycastle.asn1.gm.GMObjectIdentifiers;
 import org.bouncycastle.asn1.x500.X500Name;
+import org.bouncycastle.asn1.x500.X500NameBuilder;
+import org.bouncycastle.asn1.x500.style.BCStyle;
+import org.bouncycastle.asn1.x500.style.RFC4519Style;
+import org.bouncycastle.asn1.x509.X509ObjectIdentifiers;
+import org.bouncycastle.asn1.DERUTF8String;
 import org.bouncycastle.asn1.x509.*;
 import org.bouncycastle.asn1.x9.X9ObjectIdentifiers;
 import org.bouncycastle.cert.X509CertificateHolder;
@@ -85,7 +90,7 @@ public class CertService {
         PublicKey signPubKey = csr.getPublicKey();
         String algo = detectAlgo(signPubKey);
         X500Name subject = subjectOverride != null
-                ? new X500Name(subjectOverride) : csr.getSubject();
+                ? buildUtf8X500Name(subjectOverride) : csr.getSubject();
         CaRoot ca = resolveCa(caRef, algo);
 
         X509Certificate signCert = signCert(subject, signPubKey, validityMonths, ca, true);
@@ -338,6 +343,33 @@ public class CertService {
 
     private static String toIso(Date d) {
         return LocalDateTime.ofInstant(d.toInstant(), ZoneId.systemDefault()).toString();
+    }
+
+    /**
+     * 将 DN 字符串（如 "CN=张三,O=测试,C=CN"）解析后，所有字段强制使用 UTF8String 编码，
+     * 避免 BC 默认用 PrintableString 导致中文乱码。
+     */
+    public static X500Name buildUtf8X500Name(String dn) {
+        // 先用 BC 解析 DN 字符串，得到 RDN 列表（顺序已正确）
+        X500Name parsed = new X500Name(BCStyle.INSTANCE, dn);
+        org.bouncycastle.asn1.x500.RDN[] rdns = parsed.getRDNs();
+        X500NameBuilder builder = new X500NameBuilder(BCStyle.INSTANCE);
+        // 逆序遍历（BC X500NameBuilder.build() 会再逆一次，最终顺序与输入一致）
+        for (int i = rdns.length - 1; i >= 0; i--) {
+            org.bouncycastle.asn1.x500.AttributeTypeAndValue atv = rdns[i].getFirst();
+            ASN1ObjectIdentifier oid = atv.getType();
+            // 取原始字符串值
+            String val;
+            org.bouncycastle.asn1.ASN1Primitive prim = atv.getValue().toASN1Primitive();
+            if (prim instanceof org.bouncycastle.asn1.ASN1String) {
+                val = ((org.bouncycastle.asn1.ASN1String) prim).getString();
+            } else {
+                val = org.bouncycastle.asn1.x500.style.IETFUtils.valueToString(atv.getValue());
+            }
+            // 强制 UTF8String 编码
+            builder.addRDN(oid, new DERUTF8String(val));
+        }
+        return builder.build();
     }
 
     /**
