@@ -125,7 +125,19 @@
 
   <!-- 证书表格 -->
   <div style="border:3px solid #111;box-shadow:6px 6px 0 #111;overflow-x:auto;">
-    <table>
+    <table style="table-layout:fixed;min-width:900px;">
+      <colgroup>
+        <col style="width:120px"/>  <!-- 序列号 -->
+        <col style="width:260px"/>  <!-- 主题 CN -->
+        <col style="width:60px"/>   <!-- 算法 -->
+        <col style="width:60px"/>   <!-- 类型 -->
+        <col style="width:100px"/>  <!-- 有效期自 -->
+        <col style="width:100px"/>  <!-- 有效期至 -->
+        <col style="width:100px"/>  <!-- 签发时间 -->
+        <col style="width:80px"/>   <!-- 状态 -->
+        <col style="width:60px"/>   <!-- 来源 -->
+        <col style="width:110px"/>  <!-- 操作 -->
+      </colgroup>
       <thead>
         <tr>
           <th>序列号</th>
@@ -142,8 +154,8 @@
       </thead>
       <tbody>
         <tr th:each="cert : ${certs}">
-          <td class="mono text-xs" th:text="${#strings.abbreviate(cert.certSn, 16)}"></td>
-          <td th:title="${cert.subjectDn}" th:text="${#strings.abbreviate(cert.subjectDn, 48)}" style="max-width:200px;overflow:hidden;white-space:nowrap;cursor:default"></td>
+          <td class="mono" style="font-size:11px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;" th:title="${cert.certSn}" th:text="${#strings.abbreviate(cert.certSn, 14)}"></td>
+          <td style="overflow:hidden;white-space:nowrap;text-overflow:ellipsis;cursor:default;font-size:13px;" th:title="${cert.subjectDn}" th:text="${cert.subjectDn}"></td>
           <td>
             <span th:if="${cert.keyAlgo=='SM2'}" class="badge badge-blue">SM2</span>
             <span th:if="${cert.keyAlgo=='RSA'}" class="badge badge-gray">RSA</span>
@@ -152,9 +164,9 @@
             <span th:if="${cert.certType=='sign'}" class="badge" style="background:#e0e7ff;color:#1e3a8a">签名</span>
             <span th:if="${cert.certType=='enc'}"  class="badge" style="background:#fce7f3;color:#831843">加密</span>
           </td>
-          <td class="mono text-xs" th:text="${cert.notBeforeFmt}"></td>
-          <td class="mono text-xs" th:text="${cert.notAfterFmt}"></td>
-          <td class="mono text-xs" th:text="${cert.createdAtFmt}"></td>
+          <td class="mono" style="font-size:11px;white-space:nowrap;" th:text="${cert.notBeforeFmt}"></td>
+          <td class="mono" style="font-size:11px;white-space:nowrap;" th:text="${cert.notAfterFmt}"></td>
+          <td class="mono" style="font-size:11px;white-space:nowrap;" th:text="${cert.createdAtFmt}"></td>
           <td>
             <span th:if="${cert.status=='valid'}"   class="badge badge-green">✔ 有效</span>
             <span th:if="${cert.status=='revoked'}" class="badge badge-red">⛔ 已吊销</span>
@@ -177,7 +189,7 @@
           </td>
         </tr>
         <tr th:if="${#lists.isEmpty(certs)}">
-          <td colspan="8" class="text-center py-12 text-ink/40 font-bold">暂无证书数据</td>
+          <td colspan="10" class="text-center py-12 text-ink/40 font-bold">暂无证书数据</td>
         </tr>
       </tbody>
     </table>
