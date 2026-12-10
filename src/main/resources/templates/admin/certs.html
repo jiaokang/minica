@@ -160,7 +160,12 @@
             <span th:if="${cert.status=='revoked'}" class="badge badge-red">⛔ 已吊销</span>
             <span th:if="${cert.status=='expired'}" class="badge badge-yellow">⏰ 已过期</span>
           </td>
-          <td th:text="${cert.origin}" class="text-xs"></td>
+          <td>
+            <span th:if="${cert.origin=='apply'}"   class="badge" style="background:#dcfce7;color:#166534;border:1.5px solid #166534">申请</span>
+            <span th:if="${cert.origin=='extend'}"  class="badge" style="background:#dbeafe;color:#1e40af;border:1.5px solid #1e40af">延期</span>
+            <span th:if="${cert.origin=='change'}"  class="badge" style="background:#fef9c3;color:#854d0e;border:1.5px solid #854d0e">变更</span>
+            <span th:if="${cert.origin=='reissue'}" class="badge" style="background:#fce7f3;color:#831843;border:1.5px solid #831843">补办</span>
+          </td>
           <td>
             <div class="flex gap-2">
               <a th:href="@{/admin/certs/{sn}(sn=${cert.certSn})}" class="btn btn-blue" style="padding:4px 10px;font-size:12px;box-shadow:3px 3px 0 #111">详情</a>

@@ -28,9 +28,10 @@ public class Certificate {
 
     // ── 页面友好的时间格式（yyyy-MM-dd HH:mm）──
     private static String fmt(String iso) {
-        if (iso == null || iso.length() < 16) return iso;
+        if (iso == null || iso.length() < 19) return iso;
         try {
-            return iso.substring(0, 10) + " " + iso.substring(11, 16);
+            // 2026-12-10T16:14:30.112 → 2026-12-10 16:14:30
+            return iso.substring(0, 10) + " " + iso.substring(11, 19);
         } catch (Exception e) {
             return iso;
         }
