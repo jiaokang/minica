@@ -1,0 +1,25 @@
+server:
+  port: 18081
+
+spring:
+  datasource:
+    url: jdbc:sqlite:${minica.db:minica.db}
+    driver-class-name: org.sqlite.JDBC
+  thymeleaf:
+    cache: false
+    encoding: UTF-8
+    mode: HTML
+
+minica:
+  db: minica.db
+  keys: minica-keys.p12
+  key-password: changeit
+  crl-base-url: http://127.0.0.1:18081
+  admin-username: admin
+  admin-password: admin123
+  validity-max-months: 36
+  default-subject: "C=CN,O=Zhuoma,OU=MiniCA,CN=MiniCA Root CA"
+
+logging:
+  level:
+    minica: info

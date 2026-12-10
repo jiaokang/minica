@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="zh">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>根证书 - MiniCA</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>tailwind.config={theme:{extend:{colors:{ink:'#111111',paper:'#f5f1e8',orange:'#ff5e00',blue:'#2563eb',green:'#16a34a',red:'#dc2626',yellow:'#facc15'},boxShadow:{'hard':'6px 6px 0 #111111'}}}}</script>
+  <style>
+    body{background:#f5f1e8;color:#111;font-family:'Inter','PingFang SC',sans-serif;}
+    .btn{display:inline-flex;align-items:center;gap:5px;padding:7px 16px;font-weight:700;border:3px solid #111;box-shadow:4px 4px 0 #111;cursor:pointer;transition:transform 120ms,box-shadow 120ms;font-size:13px;text-decoration:none;}
+    .btn:hover{transform:translate(-2px,-2px);box-shadow:6px 6px 0 #111;}
+    .btn:active{transform:translate(2px,2px);box-shadow:2px 2px 0 #111;}
+    .btn-orange{background:#ff5e00;color:#fff;} .btn-red{background:#dc2626;color:#fff;}
+    .btn-blue{background:#2563eb;color:#fff;} .btn-ghost{background:#f5f1e8;color:#111;}
+    .btn-black{background:#111;color:#f5f1e8;} .btn-green{background:#16a34a;color:#fff;}
+    .input-field{border:3px solid #111;padding:9px 12px;background:#fff;font-size:13px;outline:none;width:100%;}
+    .input-field:focus{box-shadow:3px 3px 0 #111;}
+    .badge{display:inline-block;padding:3px 10px;font-size:11px;font-weight:700;border:2px solid #111;}
+    .badge-green{background:#bbf7d0;color:#14532d;} .badge-gray{background:#e5e7eb;color:#374151;}
+    .badge-blue{background:#bfdbfe;color:#1e3a8a;} .badge-red{background:#fecaca;color:#7f1d1d;}
+    .tab{padding:11px 22px;font-weight:700;border:3px solid #111;cursor:pointer;border-bottom:none;text-decoration:none;color:#111;}
+    .tab-active{background:#ff5e00;color:#fff;} .tab:not(.tab-active):hover{background:#facc15;}
+    .panel{border:3px solid #111;box-shadow:6px 6px 0 #111;background:#fff;padding:28px;margin-bottom:24px;}
+    .section-tab{padding:8px 20px;font-weight:700;border:3px solid #111;cursor:pointer;border-bottom:none;font-size:13px;background:#f5f1e8;}
+    .section-tab.active{background:#111;color:#f5f1e8;}
+    label.field-label{display:block;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;margin-bottom:4px;}
+    .root-card{border:3px solid #111;box-shadow:4px 4px 0 #111;background:#fff;padding:18px;margin-bottom:14px;}
+    .mono{font-family:'JetBrains Mono',Consolas,monospace;}
+  </style>
+</head>
+<body>
+<div class="flex items-center justify-between px-6 py-3 bg-ink text-paper sticky top-0 z-40" style="border-bottom:4px solid #ff5e00">
+  <span class="font-black text-xl tracking-tight" style="color:#ff5e00">▓▓ MINICA</span>
+  <div class="flex items-center gap-4 text-sm">
+    <span th:text="${adminUser}" style="color:rgba(245,241,232,.55)"></span>
+    <a href="/admin/logout" class="font-bold" style="color:#facc15;text-decoration:none;">退出</a>
+  </div>
+</div>
+<div class="flex px-6 pt-4 gap-0" style="border-bottom:3px solid #111">
+  <a href="/admin/certs" class="tab">📜 证书</a>
+  <a href="/admin/cas"   class="tab">🏛 CA 管理</a>
+  <a href="/admin/roots" class="tab tab-active">🔑 根证书</a>
+</div>
+
+<div class="p-6 max-w-5xl">
+  <h1 class="text-3xl font-black mb-6 tracking-tight">🔑 根证书管理</h1>
+
+  <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+
+    <!-- 左：根证书列表 -->
+    <div>
+      <h2 class="text-lg font-black mb-3 uppercase tracking-wide">已有根证书</h2>
+      <div th:if="${#lists.isEmpty(roots)}" class="border-3 border-ink p-8 text-center text-ink/40 font-bold" style="border:3px solid #111">
+        暂无根证书
+      </div>
+      <div th:each="root : ${roots}" class="root-card">
+        <div class="flex items-start justify-between gap-2 mb-2">
+          <div>
+            <div class="font-black" th:text="${root.alias}"></div>
+            <div class="mono text-xs text-ink/50" th:text="${root.caRef}"></div>
+          </div>
+          <div class="flex gap-1 flex-wrap">
+            <span th:if="${root.algo=='SM2'}" class="badge badge-blue" th:text="${root.algo}"></span>
+            <span th:if="${root.algo=='RSA'}" class="badge badge-gray" th:text="${root.algo}"></span>
+            <span th:if="${root.isDefault()}" class="badge badge-green">DEFAULT</span>
+            <span th:if="${!root.hasKey}"     class="badge badge-gray">仅证书</span>
+          </div>
+        </div>
+        <div class="mono text-xs text-ink/60 mb-3 bg-paper px-2 py-1" style="border:1px solid #ccc" th:text="${root.subjectDn}"></div>
+        <div class="text-xs text-ink/50 mb-3">
+          <span th:text="${root.notBefore}"></span> → <span th:text="${root.notAfter}"></span>
+        </div>
+        <div class="flex gap-2 flex-wrap">
+          <button th:if="${root.hasKey and !root.isDefault()}"
+                  class="btn btn-green set-default-btn" style="font-size:12px;padding:4px 12px;box-shadow:3px 3px 0 #111"
+                  th:data-caref="${root.caRef}">设为默认</button>
+          <a th:href="@{/api/v1/cas/{ref}/cert(ref=${root.caRef})}"
+             class="btn btn-black" style="font-size:12px;padding:4px 12px;box-shadow:3px 3px 0 #111" target="_blank">⬇ 导出</a>
+          <button class="btn btn-red delete-root-btn" style="font-size:12px;padding:4px 12px;box-shadow:3px 3px 0 #111"
+                  th:data-caref="${root.caRef}" th:data-alias="${root.alias}">删除</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 右：操作面板 -->
+    <div>
+      <!-- 操作类型 Tab -->
+      <div class="flex mb-0">
+        <button class="section-tab active" onclick="switchPanel(this,'gen')">✨ 生成新根</button>
+        <button class="section-tab" onclick="switchPanel(this,'imp')">📥 导入根</button>
+      </div>
+
+      <!-- 生成新根 -->
+      <div id="panel-gen" class="panel" style="border-top:none;box-shadow:6px 6px 0 #111">
+        <div class="flex flex-col gap-4">
+          <div>
+            <label class="field-label">别名 *</label>
+            <input type="text" id="gen-alias" class="input-field" placeholder="如：测试根 2027"/>
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="field-label">算法 *</label>
+              <select id="gen-algo" class="input-field" style="cursor:pointer">
+                <option value="SM2">SM2（国密）</option>
+                <option value="RSA">RSA 2048</option>
+              </select>
+            </div>
+            <div>
+              <label class="field-label">有效年限</label>
+              <input type="number" id="gen-years" class="input-field" value="10" min="1" max="30"/>
+            </div>
+          </div>
+          <div>
+            <label class="field-label">主题 DN *</label>
+            <input type="text" id="gen-subject" class="input-field" placeholder="C=CN,O=Zhuoma,CN=Test Root CA"/>
+          </div>
+          <div class="flex items-center gap-2">
+            <input type="checkbox" id="gen-default" class="w-4 h-4"/>
+            <label for="gen-default" class="text-sm font-bold">设为该算法的默认签发 CA</label>
+          </div>
+          <button class="btn btn-orange w-full justify-center" onclick="generateRoot()">✨ 生成根证书</button>
+        </div>
+      </div>
+
+      <!-- 导入根 -->
+      <div id="panel-imp" class="panel" style="display:none;border-top:none;box-shadow:6px 6px 0 #111">
+        <!-- 导入类型切换 -->
+        <div class="flex mb-4">
+          <button class="section-tab active text-xs" style="padding:6px 14px" onclick="switchImportType(this,'p12')">PKCS12（含私钥）</button>
+          <button class="section-tab text-xs"        style="padding:6px 14px" onclick="switchImportType(this,'cert')">仅证书</button>
+        </div>
+
+        <!-- PKCS12 导入 -->
+        <div id="imp-p12" class="flex flex-col gap-4">
+          <div>
+            <label class="field-label">别名 *</label>
+            <input type="text" id="imp-p12-alias" class="input-field" placeholder="如：外部根CA"/>
+          </div>
+          <div>
+            <label class="field-label">PKCS12 文件 *</label>
+            <input type="file" id="imp-p12-file" class="input-field" accept=".p12,.pfx"/>
+          </div>
+          <div>
+            <label class="field-label">密钥库口令</label>
+            <input type="password" id="imp-p12-pwd" class="input-field" placeholder="口令"/>
+          </div>
+          <button class="btn btn-blue w-full justify-center" onclick="importP12()">📥 导入 PKCS12</button>
+        </div>
+
+        <!-- 仅证书导入 -->
+        <div id="imp-cert" class="flex flex-col gap-4" style="display:none">
+          <div>
+            <label class="field-label">别名 *</label>
+            <input type="text" id="imp-cert-alias" class="input-field" placeholder="如：外部信任锚"/>
+          </div>
+          <div>
+            <label class="field-label">证书文件（PEM / DER）*</label>
+            <input type="file" id="imp-cert-file" class="input-field" accept=".pem,.crt,.cer,.der"/>
+          </div>
+          <button class="btn btn-blue w-full justify-center" onclick="importCert()">📥 导入证书</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="toast-container" class="fixed bottom-6 right-6 flex flex-col gap-2 z-50"></div>
+<script>
+  document.addEventListener('click', function(e) {
+    const setBtn = e.target.closest('.set-default-btn');
+    if (setBtn) { setDefault(setBtn.dataset.caref); return; }
+    const delBtn = e.target.closest('.delete-root-btn');
+    if (delBtn) { deleteRoot(delBtn.dataset.caref, delBtn.dataset.alias); return; }
+  });
+
+  function switchPanel(btn, panel) {
+    document.querySelectorAll('.section-tab').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('panel-gen').style.display = panel==='gen' ? 'block' : 'none';
+    document.getElementById('panel-imp').style.display = panel==='imp' ? 'block' : 'none';
+  }
+  function switchImportType(btn, type) {
+    document.querySelectorAll('#panel-imp .section-tab').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('imp-p12').style.display  = type==='p12'  ? 'flex' : 'none';
+    document.getElementById('imp-cert').style.display = type==='cert' ? 'flex' : 'none';
+  }
+  function generateRoot() {
+    const alias   = document.getElementById('gen-alias').value.trim();
+    const algo    = document.getElementById('gen-algo').value;
+    const years   = parseInt(document.getElementById('gen-years').value)||10;
+    const subject = document.getElementById('gen-subject').value.trim();
+    const isDefault = document.getElementById('gen-default').checked;
+    if (!alias||!subject) { toast('别名和主题 DN 必填','error'); return; }
+    fetch('/admin/api/roots/generate',{
+      method:'POST',headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({alias,algo,years,subject,isDefault})
+    }).then(r=>r.json()).then(d=>{
+      if (d.error){toast('失败: '+d.error,'error');return;}
+      toast('根 CA 已生成: '+d.caRef,'success');
+      setTimeout(()=>location.reload(),1000);
+    });
+  }
+  function importP12() {
+    const alias = document.getElementById('imp-p12-alias').value.trim();
+    const file  = document.getElementById('imp-p12-file').files[0];
+    const pwd   = document.getElementById('imp-p12-pwd').value;
+    if (!alias||!file){toast('别名和文件必填','error');return;}
+    const fd = new FormData(); fd.append('alias',alias); fd.append('file',file); fd.append('password',pwd);
+    fetch('/admin/api/roots/import-p12',{method:'POST',body:fd})
+      .then(r=>r.json()).then(d=>{
+        if(d.error){toast('失败: '+d.error,'error');return;}
+        toast('导入成功: '+d.caRef+' canIssue='+d.hasKey,'success');
+        setTimeout(()=>location.reload(),1000);
+      });
+  }
+  function importCert() {
+    const alias = document.getElementById('imp-cert-alias').value.trim();
+    const file  = document.getElementById('imp-cert-file').files[0];
+    if (!alias||!file){toast('别名和文件必填','error');return;}
+    const fd = new FormData(); fd.append('alias',alias); fd.append('file',file);
+    fetch('/admin/api/roots/import-cert',{method:'POST',body:fd})
+      .then(r=>r.json()).then(d=>{
+        if(d.error){toast('失败: '+d.error,'error');return;}
+        toast('证书已导入（仅信任锚）: '+d.caRef,'success');
+        setTimeout(()=>location.reload(),1000);
+      });
+  }
+  function setDefault(caRef) {
+    fetch('/admin/api/roots/'+caRef+'/set-default',{method:'POST'})
+      .then(r=>r.json()).then(d=>{
+        if(d.error){toast('失败: '+d.error,'error');return;}
+        toast('已设为默认','success'); setTimeout(()=>location.reload(),700);
+      });
+  }
+  function deleteRoot(caRef, alias) {
+    if(!confirm('确认删除根证书「'+alias+'」？\n此操作将移除私钥并删除登记记录。')) return;
+    fetch('/admin/api/roots/'+caRef,{method:'DELETE'})
+      .then(r=>r.json()).then(d=>{
+        if(d.error){toast('失败: '+d.error,'error');return;}
+        toast('已删除','success'); setTimeout(()=>location.reload(),700);
+      });
+  }
+  function toast(msg, type) {
+    const bg={success:'#16a34a',error:'#dc2626'}[type]||'#2563eb';
+    const el=document.createElement('div');
+    el.style.cssText=`background:${bg};color:#fff;font-weight:700;padding:12px 20px;border:3px solid #111;box-shadow:4px 4px 0 #111;font-size:13px;`;
+    el.textContent=msg;
+    document.getElementById('toast-container').appendChild(el);
+    setTimeout(()=>el.remove(),3000);
+  }
+</script>
+</body>
+</html>

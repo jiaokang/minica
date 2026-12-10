@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="zh">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>MiniCA - 内部证书管理</title>
+  <!-- Tailwind CDN (开发用；生产可换预编译产物) -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            ink: '#111111',
+            paper: '#f5f1e8',
+            orange: '#ff5e00',
+            blue: '#2563eb',
+            green: '#16a34a',
+            red: '#dc2626',
+            yellow: '#facc15',
+          },
+          boxShadow: {
+            'hard': '6px 6px 0 #111111',
+            'hard-sm': '4px 4px 0 #111111',
+            'hard-lg': '8px 8px 0 #111111',
+            'hard-red': '6px 6px 0 #dc2626',
+          },
+          fontFamily: {
+            'mono': ['JetBrains Mono', 'Consolas', 'monospace'],
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body { background-color: #f5f1e8; color: #111111; font-family: 'Inter', 'PingFang SC', sans-serif; }
+    .btn { display:inline-flex;align-items:center;gap:6px;padding:8px 18px;font-weight:700;border:3px solid #111;box-shadow:4px 4px 0 #111;cursor:pointer;transition:transform 120ms,box-shadow 120ms;user-select:none; }
+    .btn:hover { transform:translate(-2px,-2px);box-shadow:6px 6px 0 #111; }
+    .btn:active { transform:translate(2px,2px);box-shadow:2px 2px 0 #111; }
+    .btn-orange { background:#ff5e00;color:#fff; }
+    .btn-red    { background:#dc2626;color:#fff; }
+    .btn-blue   { background:#2563eb;color:#fff; }
+    .btn-green  { background:#16a34a;color:#fff; }
+    .btn-black  { background:#111;color:#f5f1e8; }
+    .btn-ghost  { background:#f5f1e8;color:#111; }
+    .card { border:3px solid #111;box-shadow:6px 6px 0 #111;background:#fff;padding:20px; }
+    .input-field { border:3px solid #111;padding:8px 12px;background:#f5f1e8;width:100%;font-size:14px;outline:none;transition:box-shadow 120ms; }
+    .input-field:focus { box-shadow:4px 4px 0 #111; }
+    .badge { display:inline-block;padding:3px 10px;font-size:12px;font-weight:700;border:2px solid #111; }
+    .badge-green { background:#bbf7d0;color:#14532d; }
+    .badge-red   { background:#fecaca;color:#7f1d1d; }
+    .badge-yellow{ background:#fef08a;color:#713f12; }
+    .badge-gray  { background:#e5e7eb;color:#374151; }
+    .badge-blue  { background:#bfdbfe;color:#1e3a8a; }
+    .tab { padding:12px 24px;font-weight:700;border:3px solid #111;cursor:pointer;transition:background 120ms;border-bottom:none; }
+    .tab-active { background:#ff5e00;color:#fff;border-bottom:3px solid #ff5e00; }
+    .tab:not(.tab-active):hover { background:#facc15; }
+    table { border-collapse:collapse;width:100%; }
+    th { border:3px solid #111;background:#111;color:#f5f1e8;padding:10px 14px;text-align:left;font-size:13px;font-weight:700; }
+    td { border:2px solid #111;padding:9px 14px;font-size:13px;vertical-align:middle; }
+    tr:nth-child(even) td { background:#fef9f0; }
+    tr:hover td { background:#fef08a; }
+    .modal-overlay { position:fixed;inset:0;background:rgba(0,0,0,0.6);z-index:50;display:flex;align-items:center;justify-content:center; }
+    .mono { font-family:'JetBrains Mono',Consolas,monospace; }
+    ::-webkit-scrollbar { width:8px; }
+    ::-webkit-scrollbar-track { background:#f5f1e8; }
+    ::-webkit-scrollbar-thumb { background:#111;border:2px solid #f5f1e8; }
+  </style>
+</head>
+<body>
+  <!-- 顶部标题栏 -->
+  <div class="flex items-center justify-between px-6 py-3 bg-ink text-paper border-b-4 border-orange sticky top-0 z-40">
+    <div class="flex items-center gap-3">
+      <span class="text-orange font-black text-xl tracking-tight">▓▓ MINICA</span>
+      <span class="text-sm text-paper/60 hidden sm:block">内部测试 CA 服务</span>
+    </div>
+    <div class="flex items-center gap-4 text-sm">
+      <span class="flex items-center gap-1">
+        <span class="inline-block w-2 h-2 rounded-full bg-green"></span>
+        <span class="text-paper/80">运行中</span>
+      </span>
+      <span th:if="${adminUser}" class="text-paper/60" th:text="${adminUser}"></span>
+      <a href="/admin/logout" class="text-yellow hover:text-orange font-bold transition-colors">退出</a>
+    </div>
+  </div>
+
+  <!-- Tab 导航 -->
+  <div class="flex px-6 pt-4 gap-0 border-b-3 border-ink" style="border-bottom:3px solid #111">
+    <a th:href="@{/admin/certs}"
+       th:classappend="${activeTab=='certs'} ? 'tab tab-active' : 'tab'"
+       class="tab">📜 证书</a>
+    <a th:href="@{/admin/cas}"
+       th:classappend="${activeTab=='cas'} ? 'tab tab-active' : 'tab'"
+       class="tab">🏛 CA 管理</a>
+    <a th:href="@{/admin/roots}"
+       th:classappend="${activeTab=='roots'} ? 'tab tab-active' : 'tab'"
+       class="tab">🔑 根证书</a>
+  </div>
+
+  <!-- 页面主体 (th:replace 目标) -->
+  <div class="p-6" id="main-content">
+    <div th:replace="${content}">页面内容</div>
+  </div>
+
+  <!-- Toast 容器 -->
+  <div id="toast-container" class="fixed bottom-6 right-6 flex flex-col gap-2 z-50"></div>
+
+  <script>
+    function toast(msg, type) {
+      const colors = {success:'bg-green',error:'bg-red',info:'bg-blue'};
+      const el = document.createElement('div');
+      el.className = `${colors[type]||colors.info} text-white font-bold px-5 py-3 border-3 border-ink shadow-hard text-sm`;
+      el.style.border='3px solid #111';el.style.boxShadow='4px 4px 0 #111';
+      el.textContent = msg;
+      document.getElementById('toast-container').appendChild(el);
+      setTimeout(()=>el.remove(), 3200);
+    }
+    function confirm2(msg, cb) {
+      if (window.confirm(msg)) cb();
+    }
+  </script>
+</body>
+</html>

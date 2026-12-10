@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="zh">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>MiniCA - 登录</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: { extend: {
+        colors: { ink:'#111111', paper:'#f5f1e8', orange:'#ff5e00', red:'#dc2626', yellow:'#facc15' },
+        boxShadow: { hard:'6px 6px 0 #111111', 'hard-lg':'10px 10px 0 #111111' }
+      }}
+    }
+  </script>
+  <style>
+    body{background:#f5f1e8;color:#111;font-family:'Inter','PingFang SC',sans-serif;min-height:100vh;display:flex;align-items:center;justify-content:center;}
+    .input-field{border:3px solid #111;padding:10px 14px;background:#fff;width:100%;font-size:15px;outline:none;transition:box-shadow 120ms;}
+    .input-field:focus{box-shadow:4px 4px 0 #111;}
+    .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:12px 24px;font-weight:900;border:3px solid #111;cursor:pointer;transition:transform 120ms,box-shadow 120ms;user-select:none;width:100%;font-size:16px;}
+    .btn:hover{transform:translate(-2px,-2px);box-shadow:8px 8px 0 #111;}
+    .btn:active{transform:translate(2px,2px);box-shadow:2px 2px 0 #111;}
+  </style>
+</head>
+<body>
+  <div class="w-full max-w-sm">
+    <!-- 大标题 -->
+    <div class="bg-ink text-paper p-8 border-4 border-ink shadow-hard-lg text-center mb-0" style="box-shadow:10px 10px 0 #111">
+      <div class="text-4xl font-black tracking-tighter text-orange mb-1">▓▓ MINICA</div>
+      <div class="text-sm text-paper/60 tracking-widest uppercase">内部测试 CA 服务</div>
+    </div>
+
+    <!-- 登录卡片 -->
+    <div class="bg-paper border-4 border-t-0 border-ink p-8" style="border:4px solid #111;border-top:none;box-shadow:10px 10px 0 #111">
+      <h2 class="text-2xl font-black mb-6 tracking-tight">管理员登录</h2>
+
+      <!-- 错误提示 -->
+      <div th:if="${error}"
+           class="bg-red text-white font-bold px-4 py-3 border-3 border-ink mb-5 text-sm"
+           style="border:3px solid #111"
+           th:text="${error}"></div>
+
+      <form method="post" action="/login" class="flex flex-col gap-4">
+        <div>
+          <label class="block font-bold text-sm mb-1 uppercase tracking-wide">用户名</label>
+          <input type="text" name="username" class="input-field" placeholder="admin" autocomplete="username" required/>
+        </div>
+        <div>
+          <label class="block font-bold text-sm mb-1 uppercase tracking-wide">密码</label>
+          <input type="password" name="password" class="input-field" placeholder="••••••••" autocomplete="current-password" required/>
+        </div>
+        <button type="submit" class="btn bg-orange text-white mt-2" style="box-shadow:4px 4px 0 #111">
+          登录 →
+        </button>
+      </form>
+
+      <div class="mt-6 pt-4 border-t-2 border-ink/20 text-xs text-ink/40 text-center">
+        仅限内网使用 · 请勿在生产环境部署
+      </div>
+    </div>
+  </div>
+</body>
+</html>

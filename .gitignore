@@ -1,0 +1,38 @@
+# Maven
+target/
+*.jar
+*.war
+
+# SQLite 数据库（运行时生成）
+*.db
+*.db-shm
+*.db-wal
+
+# 密钥库（含 CA 私钥，不入库）
+*.p12
+*.pfx
+*.jks
+*.pem
+*.key
+
+# IDEA
+.idea/
+*.iml
+*.ipr
+*.iws
+
+# Eclipse
+.project
+.classpath
+.settings/
+
+# VS Code
+.vscode/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# 日志
+*.log
+logs/
