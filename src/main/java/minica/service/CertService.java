@@ -351,20 +351,25 @@ public class CertService {
                     cert.getSubjectX500Principal().getEncoded());
             org.bouncycastle.asn1.x500.RDN[] rdns = name.getRDNs();
             StringBuilder sb = new StringBuilder();
-            // 按证书 ASN.1 编码原始顺序输出（C,ST,L,O,OU,CN）
             for (int i = 0; i < rdns.length; i++) {
                 org.bouncycastle.asn1.x500.AttributeTypeAndValue atv =
                         rdns[i].getFirst();
                 String oid = atv.getType().getId();
-                String val = org.bouncycastle.asn1.x500.style.IETFUtils
-                        .valueToString(atv.getValue());
+                // 兼容 PrintableString/UTF8String/BMPString/T61String 等所有类型
+                // ASN1String 接口的 getString() 直接返回 Java String，无需 hex 转义
+                String val;
+                org.bouncycastle.asn1.ASN1Primitive prim = atv.getValue().toASN1Primitive();
+                if (prim instanceof org.bouncycastle.asn1.ASN1String) {
+                    val = ((org.bouncycastle.asn1.ASN1String) prim).getString();
+                } else {
+                    val = org.bouncycastle.asn1.x500.style.IETFUtils.valueToString(atv.getValue());
+                }
                 String abbr = oidToAbbr(oid);
                 if (sb.length() > 0) sb.append(',');
                 sb.append(abbr).append('=').append(val);
             }
             return sb.toString();
         } catch (Exception e) {
-            // 降级到 JDK 默认
             return cert.getSubjectX500Principal().getName();
         }
     }
