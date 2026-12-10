@@ -78,6 +78,22 @@ public class MiniCaIntegrationTest {
         return Base64.getEncoder().encodeToString(csr.getEncoded());
     }
 
+    // ─── 测试：中文 DN UTF8 编码（subjectOverride）─────────────────────────────
+
+    @Test
+    public void testChineseDnUtf8() throws Exception {
+        String dn = "CN=焦康,OU=测试证书,O=测试证书,L=济南,C=CN";
+        X500Name name = CertService.buildUtf8X500Name(dn);
+        String result = name.toString();
+        System.out.println("DN result: " + result);
+        // BC X500Name.toString() 是逆序（RFC2253），逐字段验证包含即可
+        assertTrue(result.contains("CN=焦康"),   "CN 应为焦康，实际: " + result);
+        assertTrue(result.contains("OU=测试证书"), "OU 应为测试证书，实际: " + result);
+        assertTrue(result.contains("O=测试证书"),  "O 应为测试证书，实际: " + result);
+        assertTrue(result.contains("L=济南"),      "L 应为济南，实际: " + result);
+        assertTrue(result.contains("C=CN"),        "C 应为 CN，实际: " + result);
+    }
+
     // ─── 测试：SM2 单证签发 ───────────────────────────────────────────────────
 
     @Test
