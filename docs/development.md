@@ -16,7 +16,7 @@
 ## 1. 项目概览
 
 ```
-D:\sdzmProject\minica
+/path/to/minica
 ├── src/main/java/minica/
 │   ├── MiniCaApplication.java        # 启动类
 │   ├── config/                       # 配置、安全、拦截器
@@ -310,7 +310,7 @@ minica:
   admin-username: admin
   admin-password: admin123       # 首启落库，之后以库为准
   validity-max-months: 36
-  default-subject: C=CN,O=Zhuoma,OU=MiniCA,CN=MiniCA Default Root   # 默认根主题
+  default-subject: C=CN,O=MiniCA,OU=MiniCA,CN=MiniCA Default Root   # 默认根主题
 ```
 
 ---

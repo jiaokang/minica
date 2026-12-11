@@ -1,0 +1,36 @@
+name: minica
+
+services:
+  minica:
+    image: ghcr.io/jiaokang/minica:latest
+    build:
+      context: .
+    container_name: minica
+    restart: unless-stopped
+    ports:
+      - "18081:18081"
+    environment:
+      # Required — put them in a .env file next to this file (see .env.example).
+      # The keystore password must stay stable: it encrypts CA private keys on disk.
+      MINICA_KEY_PASSWORD: ${MINICA_KEY_PASSWORD:?set MINICA_KEY_PASSWORD in .env}
+      MINICA_ADMIN_PASSWORD: ${MINICA_ADMIN_PASSWORD:?set MINICA_ADMIN_PASSWORD in .env}
+      # Public URL that verifiers use to fetch the CRL; it is baked into every
+      # issued certificate as the CRL Distribution Point, so it must be reachable
+      # from the machines that validate the certificates.
+      MINICA_CRL_BASE_URL: ${MINICA_CRL_BASE_URL:-http://127.0.0.1:18081}
+      MINICA_VALIDITY_MAX_MONTHS: ${MINICA_VALIDITY_MAX_MONTHS:-36}
+      TZ: ${TZ:-UTC}
+      JAVA_OPTS: ${JAVA_OPTS:--XX:MaxRAMPercentage=75}
+    volumes:
+      - minica-data:/data
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:18081/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 40s
+
+volumes:
+  # Holds minica.db and minica-keys.p12 — back this volume up, and treat the
+  # keystore inside it as a secret.
+  minica-data:

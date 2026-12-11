@@ -87,7 +87,7 @@ public class MiniCaIntegrationTest {
 
     @Test
     public void testSubjectNormalize() throws Exception {
-        X500Name src = new X500Name(BCStyle.INSTANCE, "CN=焦康,OU=测试证书,O=测试证书,L=济南,C=CN");
+        X500Name src = new X500Name(BCStyle.INSTANCE, "CN=测试用户,OU=测试证书,O=测试证书,L=济南,C=CN");
         X500Name name = CertService.normalizeSubject(src);
         System.out.println("DN result: " + name);
 
@@ -103,7 +103,7 @@ public class MiniCaIntegrationTest {
         assertTrue(cFound, "主题里应保留 C 字段");
         // 其余字段与值不得被改写
         String s = name.toString();
-        assertTrue(s.contains("CN=焦康"), "CN 应保留，实际: " + s);
+        assertTrue(s.contains("CN=测试用户"), "CN 应保留，实际: " + s);
         assertTrue(s.contains("OU=测试证书"), "OU 应保留，实际: " + s);
         assertTrue(s.contains("O=测试证书"), "O 应保留，实际: " + s);
         assertTrue(s.contains("L=济南"), "L 应保留，实际: " + s);
@@ -111,7 +111,7 @@ public class MiniCaIntegrationTest {
 
     @Test
     public void testSubjectRejectsBadCountry() {
-        X500Name bad = new X500Name(BCStyle.INSTANCE, "CN=焦康,C=-ý");
+        X500Name bad = new X500Name(BCStyle.INSTANCE, "CN=测试用户,C=-ý");
         assertThrows(IllegalArgumentException.class,
                 () -> CertService.normalizeSubject(bad), "非法 C 应被拒绝");
         System.out.println("非法 C 已被拒绝");

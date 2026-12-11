@@ -252,7 +252,7 @@ GET /api/v1/certs/{sn}
   "certSn": "a3f2b1c4d5e6f7a8",
   "certType": "sign",
   "keyAlgo": "SM2",
-  "subject": "O=Zhuoma,CN=smoke-user",
+  "subject": "O=MiniCA,CN=smoke-user",
   "notBefore": "2026-12-10T14:20:50",
   "notAfter": "2027-06-10T14:20:50",
   "status": "valid",
@@ -318,7 +318,7 @@ GET /api/v1/cas
     "caRef": "root-sm2-default",
     "alias": "MiniCA SM2 默认根",
     "algo": "SM2",
-    "subjectDn": "C=CN,O=Zhuoma,OU=MiniCA,CN=MiniCA Root CA",
+    "subjectDn": "C=CN,O=MiniCA,OU=MiniCA,CN=MiniCA Root CA",
     "isDefault": true,
     "notBefore": "2026-12-10T14:20:50.112",
     "notAfter": "2036-12-10T14:20:50.112"
@@ -327,7 +327,7 @@ GET /api/v1/cas
     "caRef": "root-rsa-default",
     "alias": "MiniCA RSA 默认根",
     "algo": "RSA",
-    "subjectDn": "C=CN,O=Zhuoma,OU=MiniCA,CN=MiniCA RSA Root CA",
+    "subjectDn": "C=CN,O=MiniCA,OU=MiniCA,CN=MiniCA RSA Root CA",
     "isDefault": true,
     "notBefore": "2026-12-10T14:20:51.708",
     "notAfter": "2036-12-10T14:20:51.708"

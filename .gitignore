@@ -2,6 +2,11 @@
 target/
 *.jar
 *.war
+# 允许 Maven Wrapper 的 jar（若生成 jar 型 wrapper）
+!.mvn/wrapper/maven-wrapper.jar
+
+# 本地环境变量（docker compose）
+.env
 
 # SQLite 数据库（运行时生成）
 *.db

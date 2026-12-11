@@ -1,0 +1,61 @@
+/*
+ * MiniCA shared theme additions (Neo-brutalism).
+ *
+ * Loaded after each page's inline <style>, so rules here win over the copy-pasted
+ * component styles. Add new shared components here instead of duplicating them in
+ * every template; new pages just need:
+ *   <link rel="stylesheet" href="/css/minica.css"/>
+ */
+
+/* ── Native <select> → neo-brutalist dropdown ──────────────────────────────
+ * Browsers cannot style the open popup, so the closed control is what we own:
+ * flat paper background, 3px ink border, hard offset shadow, blocky chevron.
+ * background-image is set on select.input-field (0,1,1) to beat the
+ * `.input-field { background: … }` shorthand (0,1,0) in the page styles. */
+select.input-field {
+  -webkit-appearance: none;
+  -moz-appearance: none;
+  appearance: none;
+  padding-right: 38px;
+  font-weight: 700;
+  cursor: pointer;
+  background-repeat: no-repeat;
+  background-position: right 9px center;
+  background-size: 16px 16px;
+  background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16'%3E%3Cpath d='M2.5 5.5 8 11l5.5-5.5' fill='none' stroke='%23111111' stroke-width='2.5' stroke-linecap='square'/%3E%3C/svg%3E");
+  transition: transform 120ms, box-shadow 120ms, background-color 120ms;
+}
+
+select.input-field:hover {
+  background-color: #fff;
+  box-shadow: 4px 4px 0 #111111;
+  transform: translate(-1px, -1px);
+}
+
+select.input-field:focus,
+select.input-field:focus-visible {
+  outline: 3px solid #ff5e00;
+  outline-offset: 2px;
+  box-shadow: 4px 4px 0 #111111;
+}
+
+select.input-field:disabled {
+  opacity: .55;
+  cursor: not-allowed;
+  box-shadow: none;
+  transform: none;
+}
+
+/* Open popup items (best effort: Chromium/Firefox honour these) */
+select.input-field option {
+  background: #ffffff;
+  color: #111111;
+  font-weight: 700;
+  padding: 6px 10px;
+}
+
+select.input-field option:checked,
+select.input-field option:focus {
+  background: #ff5e00;
+  color: #ffffff;
+}

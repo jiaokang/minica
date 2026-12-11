@@ -1,5 +1,6 @@
 server:
-  port: 18081
+  # SERVER_PORT lets the container run on a different internal port if needed
+  port: ${SERVER_PORT:18081}
 
 spring:
   datasource:
@@ -10,15 +11,17 @@ spring:
     encoding: UTF-8
     mode: HTML
 
+# Every entry below can be overridden by the environment variable on the right
+# (or by --minica.<key>=... on the command line, which wins over everything).
 minica:
-  db: minica.db
-  keys: minica-keys.p12
-  key-password: changeit
-  crl-base-url: http://127.0.0.1:18081
-  admin-username: admin
-  admin-password: admin123
-  validity-max-months: 36
-  default-subject: "C=CN,O=Zhuoma,OU=MiniCA,CN=MiniCA Root CA"
+  db: ${MINICA_DB:minica.db}
+  keys: ${MINICA_KEYS:minica-keys.p12}
+  key-password: ${MINICA_KEY_PASSWORD:changeit}
+  crl-base-url: ${MINICA_CRL_BASE_URL:http://127.0.0.1:18081}
+  admin-username: ${MINICA_ADMIN_USERNAME:admin}
+  admin-password: ${MINICA_ADMIN_PASSWORD:admin123}
+  validity-max-months: ${MINICA_VALIDITY_MAX_MONTHS:36}
+  default-subject: "${MINICA_DEFAULT_SUBJECT:C=CN,O=MiniCA,OU=MiniCA,CN=MiniCA Root CA}"
 
 logging:
   level:

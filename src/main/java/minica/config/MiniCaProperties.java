@@ -27,7 +27,7 @@ public class MiniCaProperties {
     @Value("${minica.validity-max-months:36}")
     private int validityMaxMonths;
 
-    @Value("${minica.default-subject:C=CN,O=Zhuoma,OU=MiniCA,CN=MiniCA Root CA}")
+    @Value("${minica.default-subject:C=CN,O=MiniCA,OU=MiniCA,CN=MiniCA Root CA}")
     private String defaultSubject;
 
     public String getDb() { return db; }

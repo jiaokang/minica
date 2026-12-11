@@ -28,6 +28,7 @@
     .root-card{border:3px solid #111;box-shadow:4px 4px 0 #111;background:#fff;padding:18px;margin-bottom:14px;}
     .mono{font-family:'JetBrains Mono',Consolas,monospace;}
   </style>
+  <link rel="stylesheet" href="/css/minica.css"/>
 </head>
 <body>
 <div class="flex items-center justify-between px-6 py-3 bg-ink text-paper sticky top-0 z-40" style="border-bottom:4px solid #ff5e00">
@@ -101,7 +102,7 @@
           <div class="grid grid-cols-2 gap-3">
             <div>
               <label class="field-label">算法 *</label>
-              <select id="gen-algo" class="input-field" style="cursor:pointer">
+              <select id="gen-algo" class="input-field">
                 <option value="SM2">SM2（国密）</option>
                 <option value="RSA">RSA 2048</option>
               </select>
@@ -113,7 +114,7 @@
           </div>
           <div>
             <label class="field-label">主题 DN *</label>
-            <input type="text" id="gen-subject" class="input-field" placeholder="C=CN,O=Zhuoma,CN=Test Root CA"/>
+            <input type="text" id="gen-subject" class="input-field" placeholder="C=CN,O=MiniCA,CN=MiniCA Test Root CA"/>
           </div>
           <div class="flex items-center gap-2">
             <input type="checkbox" id="gen-default" class="w-4 h-4"/>

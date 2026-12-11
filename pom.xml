@@ -11,15 +11,15 @@
         <relativePath/>
     </parent>
 
-    <groupId>com.sdzm</groupId>
+    <groupId>io.github.jiaokang</groupId>
     <artifactId>minica</artifactId>
     <version>1.0.0</version>
     <packaging>jar</packaging>
     <name>MiniCA</name>
-    <description>公司内部轻量级 CA 服务</description>
+    <description>Lightweight self-hosted CA with SM2 + RSA dual roots</description>
 
     <properties>
-        <java.version>1.8</java.version>
+        <java.version>17</java.version>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <bc.version>1.70</bc.version>
     </properties>

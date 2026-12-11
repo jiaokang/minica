@@ -1,104 +1,218 @@
-# MiniCA — 内部测试 CA 服务
+# MiniCA
 
-公司内部轻量级 CA，作为「数字证书服务」的测试上游。支持 SM2/RSA 双根、双证书签发、延期、变更、补办、吊销（CRL），以及一个 Neo-brutalism 风格管理端。
+[![CI](https://github.com/jiaokang/minica/actions/workflows/ci.yml/badge.svg)](https://github.com/jiaokang/minica/actions/workflows/ci.yml)
+[![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
+[![Java](https://img.shields.io/badge/Java-17%2B-orange.svg)](pom.xml)
+[![Spring Boot](https://img.shields.io/badge/Spring%20Boot-2.7-6db33f.svg)](pom.xml)
 
-> 仅限内网测试环境，CA 私钥存本地密钥库，不要在生产环境部署。
+A lightweight, self-hosted certificate authority for internal and test environments.
+Dual **SM2** (Chinese national standard) and **RSA** root CAs, single or dual certificate
+issuance from a PKCS#10 CSR, renewal / re-key / reissue / revocation with CRL, plus a
+Neo-brutalism admin console — one ~42 MB jar, one SQLite file, no external services.
+
+> [!WARNING]
+> MiniCA is a **test CA**, not a production CA.
+> CA private keys live in a local PKCS#12 keystore, the `/api/v1` API is **not authenticated**,
+> and the server speaks plain HTTP. Keep it inside a trusted network, and never use it to issue
+> certificates for real traffic.
 
 ---
 
-## 快速启动
+## Features
+
+- **Dual roots out of the box** — one SM2 (`sm2p256v1`, `SM3withSM2`) and one RSA 2048 root,
+  generated automatically on first start.
+- **Single or dual certificates** — `certType: sign` issues a signing certificate;
+  `certType: dual` also issues a matching encryption certificate and returns its private key.
+- **Full lifecycle** — extend (renew), change (re-key), reissue, revoke, with CRL regeneration
+  and a CRL Distribution Point embedded in every issued certificate.
+- **Root management** — generate new SM2/RSA roots, import an existing root from PKCS#12
+  (with private key) or as a certificate-only trust anchor, set the per-algorithm default.
+- **Admin console** — certificate stats, search/filter, detail view with PEM download,
+  CA validity bars, CRL entry counts, root management.
+- **Anonymous publish endpoints** — verifiers fetch the CA certificate and CRL without logging in.
+- **Single jar, no external DB** — SQLite in WAL mode, schema applied idempotently on startup.
+
+---
+
+## Quick start
+
+### Docker (recommended)
 
 ```bash
-java -jar minica-1.0.0.jar
+cp .env.example .env        # set MINICA_KEY_PASSWORD and MINICA_ADMIN_PASSWORD
+docker compose up -d --build
 ```
 
-首次启动自动生成 SM2 / RSA 双根 CA，开箱即用。
+Then open <http://127.0.0.1:18081/admin/certs> and sign in with `MINICA_ADMIN_USERNAME` /
+`MINICA_ADMIN_PASSWORD` (defaults `admin` / `admin123` if you did not set them).
 
-- API：http://127.0.0.1:18081/api/v1/health
-- 管理端：http://127.0.0.1:18081/admin/certs（默认账号 admin/admin123）
+State lives in the `minica-data` volume (`minica.db` + `minica-keys.p12`). Back it up, and treat
+the keystore inside it as a secret.
 
----
-
-## 配置
+### Jar
 
 ```bash
-java -jar minica-1.0.0.jar \
+./mvnw -DskipTests package
+java -jar target/minica-1.0.0.jar
+```
+
+First start generates the SM2 and RSA roots automatically.
+
+- API health: <http://127.0.0.1:18081/api/v1/health>
+- Admin console: <http://127.0.0.1:18081/admin/certs> (default `admin` / `admin123`)
+
+```bash
+java -jar target/minica-1.0.0.jar \
   --server.port=18081 \
-  --minica.db=minica.db \
-  --minica.keys=minica-keys.p12 \
-  --minica.key-password=changeit \
-  --minica.crl-base-url=http://127.0.0.1:18081 \
-  --minica.admin-username=admin \
-  --minica.admin-password=admin123 \
-  --minica.validity-max-months=36
-```
-
-**部署必改：`minica.key-password` 和 `minica.admin-password`**
-
----
-
-## 构建
-
-```bash
-mvn -DskipTests package
-# → target/minica-1.0.0.jar（约 41MB，含所有依赖）
+  --minica.db=/var/lib/minica/minica.db \
+  --minica.keys=/var/lib/minica/minica-keys.p12 \
+  --minica.key-password='<long-random-secret>' \
+  --minica.crl-base-url=https://ca.internal.example.com \
+  --minica.admin-password='<long-random-secret>'
 ```
 
 ---
 
-## 测试
+## Configuration
 
-```bash
-mvn test
-# 10 个测试：SM2单证/双证、RSA、延期、吊销、变更、补办、CRL、边界校验、伪造CSR
-```
+Every setting has an environment variable, so the Docker image needs no config file.
+Command-line `--minica.<key>=value` overrides both.
+
+| Property | Environment variable | Default | Notes |
+|---|---|---|---|
+| `server.port` | `SERVER_PORT` | `18081` | |
+| `minica.db` | `MINICA_DB` | `minica.db` | SQLite database file |
+| `minica.keys` | `MINICA_KEYS` | `minica-keys.p12` | PKCS#12 keystore holding CA private keys |
+| `minica.key-password` | `MINICA_KEY_PASSWORD` | `changeit` | **Change it.** Changing later makes the existing keystore unreadable |
+| `minica.crl-base-url` | `MINICA_CRL_BASE_URL` | `http://127.0.0.1:18081` | Baked into certificates as the CRL DP — must be reachable by verifiers |
+| `minica.admin-username` | `MINICA_ADMIN_USERNAME` | `admin` | Seeded on first start only |
+| `minica.admin-password` | `MINICA_ADMIN_PASSWORD` | `admin123` | **Change it.** Seeded on first start only; later runs read the hash from the database |
+| `minica.validity-max-months` | `MINICA_VALIDITY_MAX_MONTHS` | `36` | Upper bound accepted by the API |
+| `minica.default-subject` | `MINICA_DEFAULT_SUBJECT` | `C=CN,O=MiniCA,OU=MiniCA,CN=MiniCA Root CA` | Subject DN of the auto-generated roots |
+
+### Docker notes
+
+- The image runs as UID/GID `10001` and only writes to `/data`; mount it or use the named volume.
+- The container timezone follows `TZ` (default `UTC`); `tzdata` is installed.
+- `JAVA_OPTS` is passed straight to the JVM.
 
 ---
 
-## 接口速览
+## API
 
-| 方法 | 路径 | 说明 |
+All JSON, all under `/api/v1`.
+
+| Method | Path | Description |
 |---|---|---|
-| POST | `/api/v1/certs` | 申请（`certType: sign/dual`） |
-| POST | `/api/v1/certs/{sn}/extend` | 延期 |
-| POST | `/api/v1/certs/{sn}/change` | 变更 |
-| POST | `/api/v1/certs/{sn}/reissue` | 补办 |
-| POST | `/api/v1/certs/{sn}/revoke` | 吊销 |
-| GET  | `/api/v1/certs/{sn}` | 查询 |
-| GET  | `/api/v1/certs` | 分页列表 |
-| GET  | `/api/v1/cas` | CA 列表 |
-| GET  | `/api/v1/cas/{caRef}/cert` | CA 证书 PEM |
-| GET  | `/api/v1/cas/{caRef}/crl` | CRL DER |
-| GET  | `/health` | 健康检查 |
+| `POST` | `/api/v1/certs` | Issue (`certType: sign \| dual`) |
+| `POST` | `/api/v1/certs/{sn}/extend` | Renew |
+| `POST` | `/api/v1/certs/{sn}/change` | Re-key (subject change) |
+| `POST` | `/api/v1/certs/{sn}/reissue` | Reissue (key compromise) |
+| `POST` | `/api/v1/certs/{sn}/revoke` | Revoke |
+| `GET` | `/api/v1/certs/{sn}` | Fetch one certificate (PEM included) |
+| `GET` | `/api/v1/certs` | Paged list with filters |
+| `GET` | `/api/v1/cas` | List issuable CAs |
+| `GET` | `/api/v1/cas/{caRef}/cert` | CA certificate (PEM) |
+| `GET` | `/api/v1/cas/{caRef}/chain` | CA chain (PEM) |
+| `GET` | `/api/v1/cas/{caRef}/crl` | CRL (DER) |
+| `GET` | `/api/v1/health` | Health check |
 
-详见 [docs/api-integration.md](docs/api-integration.md)。
+Anonymous publish endpoints, for anything that only needs to verify:
+
+| Method | Path | Description |
+|---|---|---|
+| `GET` | `/ca/{caRef}.crt` | CA certificate (PEM) |
+| `GET` | `/ca/{caRef}.crl` | CRL (DER) |
+| `GET` | `/health` | Health check |
+
+Issue a certificate:
+
+```bash
+curl -s -X POST http://127.0.0.1:18081/api/v1/certs \
+  -H 'Content-Type: application/json' \
+  -d '{"csr":"<base64 DER PKCS#10>","certType":"dual","validityMonths":12,"keyId":"demo-001"}'
+```
+
+Full request/response reference: [docs/api-integration.md](docs/api-integration.md) (Chinese).
+
+### Certificate profile
+
+Certificates are issued from the CSR as-is: the subject is taken from the PKCS#10 request
+(only the `C` attribute is re-encoded as a `PrintableString`, as RFC 5280 requires) and is
+never rewritten. Issued certificates carry `basicConstraints`, `keyUsage`,
+`subjectKeyIdentifier`, `authorityKeyIdentifier` and `cRLDistributionPoints`.
+SAN/EKU/OCSP are not supported yet — see [docs/development.md](docs/development.md).
 
 ---
 
-## 管理端功能
+## Admin console
 
-- **证书页**：统计卡（有效/吊销/30天到期/总数）、搜索筛选表格、吊销弹窗
-- **CA 管理页**：CA 有效期进度条、CRL 条目数、下载/重建 CRL
-- **根证书页**：生成新根（SM2/RSA）、导入根（PKCS12 含私钥 / 仅证书信任锚）、设为默认
+- **Certificates** — stats cards (valid / revoked / expiring in 30 days / total), search and
+  filter by status, type and algorithm, revoke dialog, detail page with PEM download.
+- **CAs** — validity progress bar, CRL entry count, download CA certificate and CRL,
+  rebuild CRL.
+- **Roots** — generate a new SM2/RSA root, import PKCS#12 (with key) or certificate-only,
+  set the default per algorithm.
 
----
-
-## 技术栈
-
-- Spring Boot 2.7 + Thymeleaf
-- BouncyCastle 1.70（SM2/RSA/CRL）
-- SQLite WAL（单文件，无外部数据库）
-- Tailwind CSS（Neo-brutalism 风格管理端）
-- 单 JAR 部署
+The UI is Chinese-only; the theme is Neo-brutalism (thick ink borders, hard offset shadows,
+paper background).
 
 ---
 
-## 文件说明
+## Build and test
+
+Requires JDK 17 or newer (the build targets Java 17 bytecode). `mvnw` is a script-only wrapper,
+so the first run downloads Maven 3.9.7. On Linux/macOS run `chmod +x mvnw` once if the
+executable bit was lost (the repository is developed on Windows).
+
+```bash
+./mvnw -DskipTests package    # → target/minica-1.0.0.jar
+./mvnw verify                 # 13 integration tests
+```
+
+Tests cover SM2 single/dual issuance, RSA issuance, renew, change, reissue, revocation,
+CRL content and reason mapping, validity bounds, bad-country DN rejection and forged CSR
+rejection.
+
+---
+
+## Project layout
 
 ```
-minica.db          SQLite 数据库（证书/CA/管理员）
-minica-keys.p12    CA 密钥库（PKCS12）
+src/main/java/minica/
+  api/          REST API (/api/v1)
+  admin/        Admin console controller + session auth interceptor
+  publish/      Anonymous CA certificate / CRL endpoints
+  service/      CertService, CaService, CrlService, KeyService, AdminUserService
+  repo/         JdbcTemplate repositories (SQLite)
+  domain/       Certificate, CaRoot
+src/main/resources/
+  templates/    Thymeleaf pages (Neo-brutalism)
+  static/css/   Shared theme additions
+  schema.sql    Idempotent schema, applied on startup
 docs/
-  api-integration.md   /api/v1 集成文档（给数字证书服务）
-  development.md        开发设计文档
+  api-integration.md   API integration guide (Chinese)
+  development.md       Design document (Chinese)
 ```
+
+---
+
+## Security notes
+
+This is deliberately a **test** CA. Before relying on it for anything that matters:
+
+- The `/api/v1` API has **no authentication**. Anyone who can reach the port can issue and
+  revoke certificates.
+- The server binds all interfaces and serves plain HTTP by default. Terminate TLS in front of it.
+- CA private keys are stored in a PKCS#12 file protected only by `MINICA_KEY_PASSWORD`.
+  Protect the file and the password.
+- Encryption-certificate private keys issued with `certType: dual` are stored **unencrypted**
+  in the SQLite database.
+- There is no audit log.
+
+---
+
+## License
+
+[Apache License 2.0](LICENSE).
