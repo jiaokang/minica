@@ -19,6 +19,8 @@ services:
       # from the machines that validate the certificates.
       MINICA_CRL_BASE_URL: ${MINICA_CRL_BASE_URL:-http://127.0.0.1:18081}
       MINICA_VALIDITY_MAX_MONTHS: ${MINICA_VALIDITY_MAX_MONTHS:-36}
+      # Protects /api/v1; comma-separated to allow rotation
+      MINICA_API_KEY: ${MINICA_API_KEY:?set MINICA_API_KEY in .env}
       TZ: ${TZ:-UTC}
       JAVA_OPTS: ${JAVA_OPTS:--XX:MaxRAMPercentage=75}
     volumes:

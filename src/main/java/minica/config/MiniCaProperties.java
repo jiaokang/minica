@@ -1,7 +1,11 @@
 package minica.config;
 
+import cn.hutool.core.util.StrUtil;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Configuration;
+
+import java.util.Collections;
+import java.util.List;
 
 @Configuration
 public class MiniCaProperties {
@@ -30,6 +34,10 @@ public class MiniCaProperties {
     @Value("${minica.default-subject:C=CN,O=MiniCA,OU=MiniCA,CN=MiniCA Root CA}")
     private String defaultSubject;
 
+    /** 逗号分隔，支持多 key 轮换；为空表示不启用 API 鉴权 */
+    @Value("${minica.api-key:}")
+    private String apiKey;
+
     public String getDb() { return db; }
     public String getKeys() { return keys; }
     public String getKeyPassword() { return keyPassword; }
@@ -39,4 +47,10 @@ public class MiniCaProperties {
     public String getAdminPassword() { return adminPassword; }
     public int getValidityMaxMonths() { return validityMaxMonths; }
     public String getDefaultSubject() { return defaultSubject; }
+
+    /** 拆分配置里的多个 API Key（逗号分隔），空白返回空列表表示不启用鉴权 */
+    public List<String> getApiKeys() {
+        if (StrUtil.isBlank(apiKey)) return Collections.emptyList();
+        return StrUtil.splitTrim(apiKey, ',');
+    }
 }

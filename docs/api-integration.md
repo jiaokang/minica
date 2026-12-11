@@ -15,15 +15,43 @@
 | 证书格式 | Base64(DER)，即 PEM 去掉头尾行后的内容 |
 | 序列号格式 | hex 小写，如 `a3f2b1c4d5e6f7a8` |
 | 时间格式 | ISO-8601，如 `2026-12-10T14:20:50.112` |
-| 鉴权 | 暂无（仅限内网部署） |
+| 鉴权 | 配置 `MINICA_API_KEY` 后必须携带（见 1.2）；未配置时匿名可访问 |
 
-### 1.2 成功响应
+### 1.2 鉴权
+
+服务端配置了 `MINICA_API_KEY`（或 `minica.api-key`，逗号分隔可配多个用于轮换）后，
+所有 `/api/v1/**` 请求都必须带凭据，两种方式任选：
+
+```
+X-API-Key: <key>
+```
+或
+```
+Authorization: Bearer <key>
+```
+
+缺少或错误时返回：
+
+```json
+HTTP 401
+WWW-Authenticate: Bearer realm="minica"
+
+{"error":"unauthorized","message":"missing or invalid API key"}
+```
+
+以下接口**不需要**凭据：`GET /api/v1/health`、`GET /health`、`GET /ca/{caRef}.crt`、
+`GET /ca/{caRef}.crl`。
+
+> 未配置 key 时服务保持向后兼容（匿名可访问），但启动日志会打印告警。
+> 集成方升级前请先确认服务端是否已开启鉴权。
+
+### 1.3 成功响应
 
 HTTP 状态码：
 - `200 OK`：查询、吊销、延期
 - `201 Created`：申请、变更、补办
 
-### 1.3 错误响应
+### 1.4 错误响应
 
 ```json
 HTTP 400 / 404 / 409 / 500
@@ -37,6 +65,7 @@ HTTP 400 / 404 / 409 / 500
 | error | HTTP | 场景 |
 |---|---|---|
 | `invalid_request` | 400 | 参数错误（validity越界、CSR无效、算法不匹配、已吊销证书再延期） |
+| `unauthorized` | 401 | 缺少或错误的 API Key |
 | `not_found` | 404 | 序列号不存在 |
 | `internal_error` | 500 | 内部异常 |
 

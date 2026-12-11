@@ -22,6 +22,8 @@ minica:
   admin-password: ${MINICA_ADMIN_PASSWORD:admin123}
   validity-max-months: ${MINICA_VALIDITY_MAX_MONTHS:36}
   default-subject: "${MINICA_DEFAULT_SUBJECT:C=CN,O=MiniCA,OU=MiniCA,CN=MiniCA Root CA}"
+  # 逗号分隔可配多个（轮换用）。留空则 /api/v1 匿名可访问，仅启动告警
+  api-key: ${MINICA_API_KEY:}
 
 logging:
   level:
