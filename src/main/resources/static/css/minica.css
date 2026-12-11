@@ -8,6 +8,25 @@
  *   <script src="/js/brutal-select.js" defer></script>
  */
 
+/* ── Browser autofill ──────────────────────────────────────────────────────
+ * Chrome paints :autofill inputs with its own background (a light blue on
+ * Windows), which breaks the white/paper cards. The inset shadow paints over
+ * that background; the long transition stops Chrome from re-applying its
+ * own colour animation after the rule matches. */
+input.input-field:-webkit-autofill,
+input.input-field:-webkit-autofill:hover {
+  -webkit-box-shadow: 0 0 0 1000px #ffffff inset;
+  -webkit-text-fill-color: #111111;
+  caret-color: #111111;
+  transition: background-color 600000s 0s, color 600000s 0s;
+}
+
+input.input-field:-webkit-autofill:focus {
+  -webkit-box-shadow: 0 0 0 1000px #ffffff inset, 4px 4px 0 #111111;
+  -webkit-text-fill-color: #111111;
+  caret-color: #111111;
+}
+
 /* ── Native <select>: fallback look when JS is unavailable ─────────────────
  * The open popup is drawn by the browser/OS and cannot be themed at all, so
  * brutal-select.js hides the real <select> and renders a themed listbox on top.

@@ -8,6 +8,10 @@ target/
 # 本地环境变量（docker compose）
 .env
 
+# Node（仅用于构建 Tailwind CSS，产物已提交）
+node_modules/
+npm-debug.log*
+
 # SQLite 数据库（运行时生成）
 *.db
 *.db-shm

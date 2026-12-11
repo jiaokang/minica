@@ -7,6 +7,8 @@ import minica.service.AdminUserService;
 import minica.service.CaService;
 import minica.service.CertService;
 import minica.service.CrlService;
+import org.springframework.context.MessageSource;
+import org.springframework.context.i18n.LocaleContextHolder;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
@@ -28,22 +30,28 @@ public class AdminController {
     private final CertService certService;
     private final CrlService crlService;
     private final CertificateRepo certRepo;
+    private final MessageSource messages;
 
     public AdminController(AdminUserService adminUserService, CaService caService,
                            CertService certService, CrlService crlService,
-                           CertificateRepo certRepo) {
+                           CertificateRepo certRepo, MessageSource messages) {
         this.adminUserService = adminUserService;
         this.caService = caService;
         this.certService = certService;
         this.crlService = crlService;
         this.certRepo = certRepo;
+        this.messages = messages;
+    }
+
+    private String msg(String key) {
+        return messages.getMessage(key, null, LocaleContextHolder.getLocale());
     }
 
     // ─── 登录 ─────────────────────────────────────────────────────────────────
 
     @GetMapping("/login")
     public String loginPage(@RequestParam(required = false) String error, Model model) {
-        if (error != null) model.addAttribute("error", "用户名或密码错误");
+        if (error != null) model.addAttribute("error", msg("login.error"));
         return "login";
     }
 
@@ -55,8 +63,31 @@ public class AdminController {
             session.setMaxInactiveInterval(3600);
             return "redirect:/admin/certs";
         }
-        model.addAttribute("error", "用户名或密码错误");
+        model.addAttribute("error", msg("login.error"));
         return "login";
+    }
+
+    /**
+     * 切换管理端语言。LocaleChangeInterceptor 已根据 ?lang= 设置好 cookie，
+     * 这里只负责跳回当前页面（只接受 /admin 或 /login 开头的站内路径，避免开放重定向）。
+     */
+    @GetMapping("/admin/lang")
+    public String changeLanguage(HttpServletRequest request) {
+        String target = "/admin/certs";
+        String referer = request.getHeader("Referer");
+        if (referer != null) {
+            try {
+                java.net.URI uri = new java.net.URI(referer);
+                String path = uri.getRawPath();
+                String query = uri.getRawQuery();
+                if (path != null && (path.startsWith("/admin") || path.equals("/login"))) {
+                    target = path + (query == null ? "" : "?" + query);
+                }
+            } catch (Exception ignored) {
+                // 非法 Referer 时退回证书页
+            }
+        }
+        return "redirect:" + target;
     }
 
     @GetMapping("/admin/logout")

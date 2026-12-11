@@ -1,11 +1,10 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org" lang="zh">
+<html xmlns:th="http://www.thymeleaf.org" th:lang="${#locale.language}" lang="zh">
 <head>
   <meta charset="UTF-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-  <title>CA 管理 - MiniCA</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script>tailwind.config={theme:{extend:{colors:{ink:'#111111',paper:'#f5f1e8',orange:'#ff5e00',blue:'#2563eb',green:'#16a34a',red:'#dc2626',yellow:'#facc15'},boxShadow:{'hard':'6px 6px 0 #111111'}}}}</script>
+  <title th:text="#{title.cas}">CA 管理 - MiniCA</title>
+  <link rel="stylesheet" href="/css/tailwind.css"/>
   <style>
     body{background:#f5f1e8;color:#111;font-family:'Inter','PingFang SC',sans-serif;}
     .btn{display:inline-flex;align-items:center;gap:5px;padding:7px 16px;font-weight:700;border:3px solid #111;box-shadow:4px 4px 0 #111;cursor:pointer;transition:transform 120ms,box-shadow 120ms;font-size:13px;text-decoration:none;}
@@ -30,20 +29,27 @@
   <span class="font-black text-xl tracking-tight" style="color:#ff5e00"> MINICA</span>
   <div class="flex items-center gap-4 text-sm">
     <span th:text="${adminUser}" style="color:rgba(245,241,232,.55)"></span>
-    <a href="/admin/logout" class="font-bold" style="color:#facc15;text-decoration:none;">退出</a>
+    <div class="flex items-center gap-1">
+      <a th:href="@{/admin/lang(lang='zh-CN')}"
+         th:style="${#locale.language.startsWith('zh')} ? 'color:#fff;text-decoration:underline;font-size:12px' : 'color:#facc15;text-decoration:none;font-size:12px'">中文</a>
+      <span style="color:rgba(245,241,232,.35);font-size:12px">|</span>
+      <a th:href="@{/admin/lang(lang='en')}"
+         th:style="${#locale.language.startsWith('en')} ? 'color:#fff;text-decoration:underline;font-size:12px' : 'color:#facc15;text-decoration:none;font-size:12px'">EN</a>
+    </div>
+    <a href="/admin/logout" class="font-bold" style="color:#facc15;text-decoration:none;" th:text="#{nav.logout}">退出</a>
   </div>
 </div>
 <div class="flex px-6 pt-4 gap-0" style="border-bottom:3px solid #111">
-  <a href="/admin/certs" class="tab">📜 证书</a>
-  <a href="/admin/cas"   class="tab tab-active">🏛 CA 管理</a>
-  <a href="/admin/roots" class="tab">🔑 根证书</a>
+  <a href="/admin/certs" class="tab" th:text="#{nav.certs}">📜 证书</a>
+  <a href="/admin/cas"   class="tab tab-active" th:text="#{nav.cas}">🏛 CA 管理</a>
+  <a href="/admin/roots" class="tab" th:text="#{nav.roots}">🔑 根证书</a>
 </div>
 
 <div class="p-6 max-w-5xl">
-  <h1 class="text-3xl font-black mb-6 tracking-tight">🏛 CA 管理</h1>
+  <h1 class="text-3xl font-black mb-6 tracking-tight" th:text="#{nav.cas}">🏛 CA 管理</h1>
 
   <div th:if="${#lists.isEmpty(caList)}"
-       class="text-center py-16 font-bold text-ink/40 border-3 border-ink" style="border:3px solid #111">
+       class="text-center py-16 font-bold text-ink/40 border-3 border-ink" style="border:3px solid #111" th:text="#{cas.empty}">
     暂无 CA，请先在「根证书」页面生成或导入
   </div>
 
@@ -57,9 +63,9 @@
         <span th:if="${item.root.algo=='SM2'}" class="badge badge-blue" th:text="${item.root.algo}"></span>
         <span th:if="${item.root.algo=='RSA'}" class="badge badge-gray" th:text="${item.root.algo}"></span>
         <span th:if="${item.root.isDefault()}" class="badge badge-green">DEFAULT</span>
-        <span th:if="${item.root.source=='generated'}" class="badge" style="background:#fef9c3;color:#713f12">自生成</span>
-        <span th:if="${item.root.source=='imported'}"  class="badge" style="background:#f3e8ff;color:#581c87">导入</span>
-        <span th:if="${!item.root.hasKey}" class="badge badge-gray">仅证书</span>
+        <span th:if="${item.root.source=='generated'}" class="badge" style="background:#fef9c3;color:#713f12" th:text="#{source.generated}">自生成</span>
+        <span th:if="${item.root.source=='imported'}"  class="badge" style="background:#f3e8ff;color:#581c87" th:text="#{source.imported}">导入</span>
+        <span th:if="${!item.root.hasKey}" class="badge badge-gray" th:text="#{roots.tabCertOnly}">仅证书</span>
       </div>
     </div>
 
@@ -69,10 +75,10 @@
     <!-- 有效期进度条 -->
     <div class="mb-4">
       <div class="flex justify-between text-xs font-bold mb-1">
-        <span>有效期</span>
+        <span th:text="#{common.validity}">有效期</span>
         <span>
           <span th:if="${item.daysLeft != null and item.daysLeft < 90}" style="color:#dc2626">⚠ </span>
-          剩余 <span th:text="${item.daysLeft}">?</span> 天
+          <span th:text="#{cas.remaining}">剩余</span> <span th:text="${item.daysLeft}">?</span> <span th:text="#{cas.days}">天</span>
         </span>
       </div>
       <div class="progress-bar-bg">
@@ -90,26 +96,32 @@
     <div class="grid grid-cols-2 md:grid-cols-3 gap-3 mb-4">
       <div class="border-2 border-ink p-3 bg-paper text-center">
         <div class="text-2xl font-black" th:text="${item.revokedCount}">0</div>
-        <div class="text-xs font-bold uppercase">CRL 条目</div>
+        <div class="text-xs font-bold uppercase" th:text="#{cas.crlEntries}">CRL 条目</div>
       </div>
     </div>
 
     <!-- 操作 -->
     <div class="flex flex-wrap gap-2">
       <a th:href="@{/api/v1/cas/{ref}/cert(ref=${item.root.caRef})}"
-         class="btn btn-black" target="_blank">⬇ 下载证书</a>
+         class="btn btn-black" target="_blank" th:text="#{cas.downloadCert}">⬇ 下载证书</a>
       <a th:if="${item.root.hasKey}"
          th:href="@{/api/v1/cas/{ref}/crl(ref=${item.root.caRef})}"
-         class="btn btn-ghost" target="_blank">📋 下载 CRL</a>
+         class="btn btn-ghost" target="_blank" th:text="#{cas.downloadCrl}">📋 下载 CRL</a>
       <button th:if="${item.root.hasKey}"
               class="btn btn-orange rebuild-crl-btn"
-              th:data-caref="${item.root.caRef}">🔄 重新生成 CRL</button>
+              th:data-caref="${item.root.caRef}" th:text="#{cas.rebuildCrl}">🔄 重新生成 CRL</button>
     </div>
   </div>
 </div>
 
 <div id="toast-container" class="fixed bottom-6 right-6 flex flex-col gap-2 z-50"></div>
+<div id="i18n" hidden>
+  <span id="i18n-failed" th:text="#{js.failedPrefix}"></span>
+  <span id="i18n-crlRebuilt" th:text="#{js.crlRebuiltPrefix}"></span>
+  <span id="i18n-crlRebuiltSuffix" th:text="#{js.crlRebuiltSuffix}"></span>
+</div>
 <script>
+  function t(k) { return document.getElementById('i18n-' + k).textContent; }
   document.addEventListener('click', function(e) {
     const btn = e.target.closest('.rebuild-crl-btn');
     if (btn) rebuildCrl(btn.dataset.caref);
@@ -119,8 +131,8 @@
     fetch('/admin/api/cas/'+caRef+'/rebuild-crl', {method:'POST'})
       .then(r=>r.json())
       .then(d => {
-        if (d.error) { toast('失败: '+d.error,'error'); return; }
-        toast('CRL 已重新生成 ('+d.size+' bytes)','success');
+        if (d.error) { toast(t('failed')+d.error,'error'); return; }
+        toast(t('crlRebuilt')+d.size+t('crlRebuiltSuffix'),'success');
       });
   }
   function toast(msg, type) {

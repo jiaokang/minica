@@ -1,0 +1,12 @@
+{
+  "name": "minica-admin-ui",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Tailwind build for the MiniCA admin console. The compiled CSS is committed; run `npm run build:css` after changing templates.",
+  "scripts": {
+    "build:css": "tailwindcss -c tailwind.config.js -i src/main/tailwind/input.css -o src/main/resources/static/css/tailwind.css --minify"
+  },
+  "devDependencies": {
+    "tailwindcss": "^3.4.0"
+  }
+}

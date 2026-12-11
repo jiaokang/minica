@@ -2,7 +2,9 @@ package minica.admin;
 
 import minica.service.AdminUserService;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.MessageSource;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.context.i18n.LocaleContextHolder;
 import org.springframework.web.servlet.HandlerInterceptor;
 import org.springframework.web.servlet.config.annotation.InterceptorRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
@@ -14,19 +16,22 @@ import javax.servlet.http.HttpServletResponse;
 public class AdminAuthConfig implements WebMvcConfigurer {
 
     private final AdminUserService adminUserService;
+    private final MessageSource messages;
 
     @Value("${minica.admin-username:admin}")
     private String adminUsername;
 
-    public AdminAuthConfig(AdminUserService adminUserService) {
+    public AdminAuthConfig(AdminUserService adminUserService, MessageSource messages) {
         this.adminUserService = adminUserService;
+        this.messages = messages;
     }
 
     @Override
     public void addInterceptors(InterceptorRegistry registry) {
         registry.addInterceptor(new AdminAuthInterceptor())
                 .addPathPatterns("/admin/**", "/admin")
-                .excludePathPatterns("/admin/logout");
+                // 语言切换必须在未登录时也可用，否则登录页上点 English 会被弹回登录页
+                .excludePathPatterns("/admin/logout", "/admin/lang");
     }
 
     class AdminAuthInterceptor implements HandlerInterceptor {
@@ -41,7 +46,10 @@ public class AdminAuthConfig implements WebMvcConfigurer {
             if (isAjax(request)) {
                 response.setStatus(401);
                 response.setContentType("application/json;charset=UTF-8");
-                response.getWriter().write("{\"error\":\"unauthorized\",\"message\":\"请先登录\"}");
+                String message = messages.getMessage("login.required", null,
+                        LocaleContextHolder.getLocale());
+                response.getWriter().write("{\"error\":\"unauthorized\",\"message\":\""
+                        + message + "\"}");
                 return false;
             }
             response.sendRedirect("/login");

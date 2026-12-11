@@ -1,0 +1,12 @@
+/*
+ * Tailwind entry point for the MiniCA admin console.
+ *
+ * The compiled output (src/main/resources/static/css/tailwind.css) is committed,
+ * so running the application never needs Node.js. Rebuild it after editing
+ * templates or tailwind.config.js:
+ *
+ *   npm run build:css
+ */
+@tailwind base;
+@tailwind components;
+@tailwind utilities;

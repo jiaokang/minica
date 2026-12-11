@@ -5,6 +5,8 @@
 [![Java](https://img.shields.io/badge/Java-17%2B-orange.svg)](pom.xml)
 [![Spring Boot](https://img.shields.io/badge/Spring%20Boot-2.7-6db33f.svg)](pom.xml)
 
+English | [简体中文](README.zh-CN.md)
+
 A lightweight, self-hosted certificate authority for internal and test environments.
 Dual **SM2** (Chinese national standard) and **RSA** root CAs, single or dual certificate
 issuance from a PKCS#10 CSR, renewal / re-key / reissue / revocation with CRL, plus a
@@ -29,7 +31,10 @@ Neo-brutalism admin console — one ~42 MB jar, one SQLite file, no external ser
 - **Root management** — generate new SM2/RSA roots, import an existing root from PKCS#12
   (with private key) or as a certificate-only trust anchor, set the per-algorithm default.
 - **Admin console** — certificate stats, search/filter, detail view with PEM download,
-  CA validity bars, CRL entry counts, root management.
+  CA validity bars, CRL entry counts, root management. Bilingual (Chinese / English),
+  switchable from the header.
+- **Optional API keys** — protect `/api/v1` with `X-API-Key` or `Authorization: Bearer`;
+  the CA certificate / CRL publish endpoints stay anonymous.
 - **Anonymous publish endpoints** — verifiers fetch the CA certificate and CRL without logging in.
 - **Single jar, no external DB** — SQLite in WAL mode, schema applied idempotently on startup.
 
@@ -89,6 +94,7 @@ Command-line `--minica.<key>=value` overrides both.
 | `minica.admin-username` | `MINICA_ADMIN_USERNAME` | `admin` | Seeded on first start only |
 | `minica.admin-password` | `MINICA_ADMIN_PASSWORD` | `admin123` | **Change it.** Seeded on first start only; later runs read the hash from the database |
 | `minica.validity-max-months` | `MINICA_VALIDITY_MAX_MONTHS` | `36` | Upper bound accepted by the API |
+| `minica.api-key` | `MINICA_API_KEY` | *(empty)* | Comma-separated API keys for `/api/v1`. Empty = unauthenticated (startup warning) |
 | `minica.default-subject` | `MINICA_DEFAULT_SUBJECT` | `C=CN,O=MiniCA,OU=MiniCA,CN=MiniCA Root CA` | Subject DN of the auto-generated roots |
 
 ### Docker notes
@@ -131,8 +137,26 @@ Issue a certificate:
 ```bash
 curl -s -X POST http://127.0.0.1:18081/api/v1/certs \
   -H 'Content-Type: application/json' \
+  -H 'X-API-Key: <your-minica-api-key>' \
   -d '{"csr":"<base64 DER PKCS#10>","certType":"dual","validityMonths":12,"keyId":"demo-001"}'
 ```
+
+### Authentication
+
+Set `MINICA_API_KEY` (or `minica.api-key`) to protect every `/api/v1` endpoint:
+
+```bash
+# either header works
+curl -H 'X-API-Key: <key>'  http://127.0.0.1:18081/api/v1/cas
+curl -H 'Authorization: Bearer <key>' http://127.0.0.1:18081/api/v1/cas
+```
+
+- Multiple comma-separated keys are accepted, so you can rotate without downtime.
+- Keys are compared in constant time; failed attempts are logged with the client address.
+- A missing or wrong key returns `401` with `WWW-Authenticate: Bearer` and a JSON body.
+- `GET /api/v1/health`, `/health`, `/ca/{caRef}.crt` and `/ca/{caRef}.crl` never require a key.
+- If no key is configured the API stays open and logs a warning at startup — set a key
+  for anything that is not a disposable local instance.
 
 Full request/response reference: [docs/api-integration.md](docs/api-integration.md) (Chinese).
 
@@ -155,8 +179,9 @@ SAN/EKU/OCSP are not supported yet — see [docs/development.md](docs/developmen
 - **Roots** — generate a new SM2/RSA root, import PKCS#12 (with key) or certificate-only,
   set the default per algorithm.
 
-The UI is Chinese-only; the theme is Neo-brutalism (thick ink borders, hard offset shadows,
-paper background).
+The UI ships in Chinese and English; use the `中文 / EN` switch in the header (stored in the
+`minica_lang` cookie), or append `?lang=en` / `?lang=zh-CN` to any admin URL.
+The theme is Neo-brutalism (thick ink borders, hard offset shadows, paper background).
 
 ---
 
@@ -173,7 +198,18 @@ executable bit was lost (the repository is developed on Windows).
 
 Tests cover SM2 single/dual issuance, RSA issuance, renew, change, reissue, revocation,
 CRL content and reason mapping, validity bounds, bad-country DN rejection and forged CSR
-rejection.
+rejection, plus the API-key interceptor.
+
+### Admin console styles
+
+Tailwind is compiled ahead of time into `src/main/resources/static/css/tailwind.css`, which is
+committed — **Node.js is not required** to build or run MiniCA. Only if you change templates or
+`tailwind.config.js` do you need to rebuild it:
+
+```bash
+npm install        # first time only
+npm run build:css  # regenerates the committed CSS
+```
 
 ---
 

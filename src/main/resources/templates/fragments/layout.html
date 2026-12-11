@@ -3,35 +3,8 @@
 <head>
   <meta charset="UTF-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-  <title>MiniCA - 内部证书管理</title>
-  <!-- Tailwind CDN (开发用；生产可换预编译产物) -->
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script>
-    tailwind.config = {
-      theme: {
-        extend: {
-          colors: {
-            ink: '#111111',
-            paper: '#f5f1e8',
-            orange: '#ff5e00',
-            blue: '#2563eb',
-            green: '#16a34a',
-            red: '#dc2626',
-            yellow: '#facc15',
-          },
-          boxShadow: {
-            'hard': '6px 6px 0 #111111',
-            'hard-sm': '4px 4px 0 #111111',
-            'hard-lg': '8px 8px 0 #111111',
-            'hard-red': '6px 6px 0 #dc2626',
-          },
-          fontFamily: {
-            'mono': ['JetBrains Mono', 'Consolas', 'monospace'],
-          }
-        }
-      }
-    }
-  </script>
+  <title th:text="#{title.layout}">MiniCA - 内部证书管理</title>
+  <link rel="stylesheet" href="/css/tailwind.css"/>
   <style>
     body { background-color: #f5f1e8; color: #111111; font-family: 'Inter', 'PingFang SC', sans-serif; }
     .btn { display:inline-flex;align-items:center;gap:6px;padding:8px 18px;font-weight:700;border:3px solid #111;box-shadow:4px 4px 0 #111;cursor:pointer;transition:transform 120ms,box-shadow 120ms;user-select:none; }
@@ -76,10 +49,10 @@
     <div class="flex items-center gap-4 text-sm">
       <span class="flex items-center gap-1">
         <span class="inline-block w-2 h-2 rounded-full bg-green"></span>
-        <span class="text-paper/80">运行中</span>
+        <span class="text-paper/80" th:text="#{nav.status}">运行中</span>
       </span>
       <span th:if="${adminUser}" class="text-paper/60" th:text="${adminUser}"></span>
-      <a href="/admin/logout" class="text-yellow hover:text-orange font-bold transition-colors">退出</a>
+      <a href="/admin/logout" class="text-yellow hover:text-orange font-bold transition-colors" th:text="#{nav.logout}">退出</a>
     </div>
   </div>
 
@@ -87,13 +60,13 @@
   <div class="flex px-6 pt-4 gap-0 border-b-3 border-ink" style="border-bottom:3px solid #111">
     <a th:href="@{/admin/certs}"
        th:classappend="${activeTab=='certs'} ? 'tab tab-active' : 'tab'"
-       class="tab">📜 证书</a>
+       class="tab" th:text="#{nav.certs}">📜 证书</a>
     <a th:href="@{/admin/cas}"
        th:classappend="${activeTab=='cas'} ? 'tab tab-active' : 'tab'"
-       class="tab">🏛 CA管理</a>
+       class="tab" th:text="#{nav.cas}">🏛 CA管理</a>
     <a th:href="@{/admin/roots}"
        th:classappend="${activeTab=='roots'} ? 'tab tab-active' : 'tab'"
-       class="tab">🔑 根证书</a>
+       class="tab" th:text="#{nav.roots}">🔑 根证书</a>
   </div>
 
   <!-- 页面主体 (th:replace 目标) -->

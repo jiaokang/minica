@@ -1,13 +1,10 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org" lang="zh">
+<html xmlns:th="http://www.thymeleaf.org" th:lang="${#locale.language}" lang="zh">
 <head>
   <meta charset="UTF-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-  <title>证书列表 - MiniCA</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script>
-    tailwind.config={theme:{extend:{colors:{ink:'#111111',paper:'#f5f1e8',orange:'#ff5e00',blue:'#2563eb',green:'#16a34a',red:'#dc2626',yellow:'#facc15'},boxShadow:{'hard':'6px 6px 0 #111111','hard-sm':'4px 4px 0 #111111'}}}}
-  </script>
+  <title th:text="#{title.certs}">证书列表 - MiniCA</title>
+  <link rel="stylesheet" href="/css/tailwind.css"/>
   <style>
     body{background:#f5f1e8;color:#111;font-family:'Inter','PingFang SC',sans-serif;}
     .btn{display:inline-flex;align-items:center;gap:5px;padding:7px 16px;font-weight:700;border:3px solid #111;box-shadow:4px 4px 0 #111;cursor:pointer;transition:transform 120ms,box-shadow 120ms;font-size:13px;}
@@ -48,23 +45,30 @@
 <div class="flex items-center justify-between px-6 py-3 bg-ink text-paper sticky top-0 z-40" style="border-bottom:4px solid #ff5e00">
   <div class="flex items-center gap-3">
     <span class="text-orange font-black text-xl tracking-tight" style="color:#ff5e00"> MINICA</span>
-    <span class="text-sm hidden sm:block" style="color:rgba(245,241,232,.55)">内部测试 CA 服务</span>
+    <span class="text-sm hidden sm:block" style="color:rgba(245,241,232,.55)" th:text="#{nav.tagline}">内部测试 CA 服务</span>
   </div>
   <div class="flex items-center gap-4 text-sm">
     <span class="flex items-center gap-1">
       <span class="inline-block w-2 h-2 rounded-full" style="background:#16a34a"></span>
-      <span style="color:rgba(245,241,232,.75)">运行中</span>
+      <span style="color:rgba(245,241,232,.75)" th:text="#{nav.status}">运行中</span>
     </span>
     <span style="color:rgba(245,241,232,.55)" th:text="${adminUser}"></span>
-    <a href="/admin/logout" class="font-bold" style="color:#facc15;text-decoration:none;">退出</a>
+    <div class="flex items-center gap-1">
+      <a th:href="@{/admin/lang(lang='zh-CN')}"
+         th:style="${#locale.language.startsWith('zh')} ? 'color:#fff;text-decoration:underline;font-size:12px' : 'color:#facc15;text-decoration:none;font-size:12px'">中文</a>
+      <span style="color:rgba(245,241,232,.35);font-size:12px">|</span>
+      <a th:href="@{/admin/lang(lang='en')}"
+         th:style="${#locale.language.startsWith('en')} ? 'color:#fff;text-decoration:underline;font-size:12px' : 'color:#facc15;text-decoration:none;font-size:12px'">EN</a>
+    </div>
+    <a href="/admin/logout" class="font-bold" style="color:#facc15;text-decoration:none;" th:text="#{nav.logout}">退出</a>
   </div>
 </div>
 
 <!-- Tab 导航 -->
 <div class="flex px-6 pt-4 gap-0" style="border-bottom:3px solid #111">
-  <a href="/admin/certs" class="tab tab-active">📜 证书</a>
-  <a href="/admin/cas"   class="tab">🏛 CA 管理</a>
-  <a href="/admin/roots" class="tab">🔑 根证书</a>
+  <a href="/admin/certs" class="tab tab-active" th:text="#{nav.certs}">📜 证书</a>
+  <a href="/admin/cas"   class="tab" th:text="#{nav.cas}">🏛 CA 管理</a>
+  <a href="/admin/roots" class="tab" th:text="#{nav.roots}">🔑 根证书</a>
 </div>
 
 <div class="p-6">
@@ -72,19 +76,19 @@
   <!-- 统计卡 Bento -->
   <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
     <div class="stat-card">
-      <div class="text-xs font-bold uppercase tracking-widest mb-1" style="color:#16a34a">✔ 有效</div>
+      <div class="text-xs font-bold uppercase tracking-widest mb-1" style="color:#16a34a" th:text="#{stats.valid}">✔ 有效</div>
       <div class="text-4xl font-black" th:text="${countValid}">0</div>
     </div>
     <div class="stat-card">
-      <div class="text-xs font-bold uppercase tracking-widest mb-1" style="color:#dc2626">⛔ 已吊销</div>
+      <div class="text-xs font-bold uppercase tracking-widest mb-1" style="color:#dc2626" th:text="#{stats.revoked}">⛔ 已吊销</div>
       <div class="text-4xl font-black" th:text="${countRevoked}">0</div>
     </div>
     <div class="stat-card">
-      <div class="text-xs font-bold uppercase tracking-widest mb-1" style="color:#d97706">⚠ 30天到期</div>
+      <div class="text-xs font-bold uppercase tracking-widest mb-1" style="color:#d97706" th:text="#{stats.expiring}">⚠ 30天到期</div>
       <div class="text-4xl font-black" th:text="${countExpiring}">0</div>
     </div>
     <div class="stat-card">
-      <div class="text-xs font-bold uppercase tracking-widest mb-1" style="color:#2563eb">📋 总计</div>
+      <div class="text-xs font-bold uppercase tracking-widest mb-1" style="color:#2563eb" th:text="#{stats.total}">📋 总计</div>
       <div class="text-4xl font-black" th:text="${countTotal}">0</div>
     </div>
   </div>
@@ -92,36 +96,36 @@
   <!-- 搜索栏 -->
   <form method="get" action="/admin/certs" class="flex flex-wrap gap-3 mb-5 items-end">
     <div class="flex-1 min-w-48">
-      <label class="block text-xs font-bold uppercase mb-1">搜索</label>
-      <input type="text" name="q" th:value="${q}" class="input-field w-full" placeholder="序列号 / 主题 CN ..."/>
+      <label class="block text-xs font-bold uppercase mb-1" th:text="#{common.search}">搜索</label>
+      <input type="text" name="q" th:value="${q}" class="input-field w-full" th:placeholder="#{certs.searchPlaceholder}" placeholder="序列号 / 主题 CN ..."/>
     </div>
     <div>
-      <label class="block text-xs font-bold uppercase mb-1">状态</label>
+      <label class="block text-xs font-bold uppercase mb-1" th:text="#{common.status}">状态</label>
       <select name="status" class="input-field">
-        <option value="" th:selected="${status==''}">全部</option>
-        <option value="valid"   th:selected="${status=='valid'}">有效</option>
-        <option value="revoked" th:selected="${status=='revoked'}">已吊销</option>
-        <option value="expired" th:selected="${status=='expired'}">已过期</option>
+        <option value="" th:selected="${status==''}" th:text="#{common.all}">全部</option>
+        <option value="valid"   th:selected="${status=='valid'}" th:text="#{status.valid}">有效</option>
+        <option value="revoked" th:selected="${status=='revoked'}" th:text="#{status.revoked}">已吊销</option>
+        <option value="expired" th:selected="${status=='expired'}" th:text="#{status.expired}">已过期</option>
       </select>
     </div>
     <div>
-      <label class="block text-xs font-bold uppercase mb-1">类型</label>
+      <label class="block text-xs font-bold uppercase mb-1" th:text="#{common.type}">类型</label>
       <select name="type" class="input-field">
-        <option value="" th:selected="${type==''}">全部</option>
-        <option value="sign" th:selected="${type=='sign'}">签名证</option>
-        <option value="enc"  th:selected="${type=='enc'}">加密证</option>
+        <option value="" th:selected="${type==''}" th:text="#{common.all}">全部</option>
+        <option value="sign" th:selected="${type=='sign'}" th:text="#{type.signShort}">签名证</option>
+        <option value="enc"  th:selected="${type=='enc'}" th:text="#{type.encShort}">加密证</option>
       </select>
     </div>
     <div>
-      <label class="block text-xs font-bold uppercase mb-1">算法</label>
+      <label class="block text-xs font-bold uppercase mb-1" th:text="#{common.algorithm}">算法</label>
       <select name="algo" class="input-field">
-        <option value="" th:selected="${algo==''}">全部</option>
+        <option value="" th:selected="${algo==''}" th:text="#{common.all}">全部</option>
         <option value="SM2" th:selected="${algo=='SM2'}">SM2</option>
         <option value="RSA" th:selected="${algo=='RSA'}">RSA</option>
       </select>
     </div>
-    <button type="submit" class="btn btn-black">🔍 搜索</button>
-    <a href="/admin/certs" class="btn btn-ghost">重置</a>
+    <button type="submit" class="btn btn-black" th:text="#{common.searchBtn}">🔍 搜索</button>
+    <a href="/admin/certs" class="btn btn-ghost" th:text="#{common.reset}">重置</a>
   </form>
 
   <!-- 证书表格 -->
@@ -141,22 +145,22 @@
       </colgroup>
       <thead>
         <tr>
-          <th>序列号</th>
-          <th>主题 DN</th>
-          <th>算法</th>
-          <th>类型</th>
-          <th>有效期自</th>
-          <th>有效期至</th>
-          <th>签发时间</th>
-          <th>状态</th>
-          <th>来源</th>
-          <th>操作</th>
+          <th th:text="#{common.serial}">序列号</th>
+          <th th:text="#{common.subjectDn}">主题 DN</th>
+          <th th:text="#{common.algorithm}">算法</th>
+          <th th:text="#{common.type}">类型</th>
+          <th th:text="#{common.notBefore}">有效期自</th>
+          <th th:text="#{common.notAfter}">有效期至</th>
+          <th th:text="#{common.issuedAt}">签发时间</th>
+          <th th:text="#{common.status}">状态</th>
+          <th th:text="#{common.origin}">来源</th>
+          <th th:text="#{common.actions}">操作</th>
         </tr>
       </thead>
       <tbody>
         <tr th:each="cert : ${certs}">
           <td class="mono" style="font-size:12px;white-space:nowrap;cursor:pointer;"
-              th:title="|点击复制序列号：${cert.certSn}|"
+              th:title="#{certs.copySerial(${cert.certSn})}"
               th:text="${cert.certSn}" onclick="copySn(this)"></td>
           <td style="font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:default;"
               th:title="${cert.subjectDn}" th:text="${cert.subjectDn}"></td>
@@ -165,35 +169,35 @@
             <span th:if="${cert.keyAlgo=='RSA'}" class="badge badge-gray">RSA</span>
           </td>
           <td style="white-space:nowrap;">
-            <span th:if="${cert.certType=='sign'}" class="badge" style="background:#e0e7ff;color:#1e3a8a">签名</span>
-            <span th:if="${cert.certType=='enc'}"  class="badge" style="background:#fce7f3;color:#831843">加密</span>
+            <span th:if="${cert.certType=='sign'}" class="badge" style="background:#e0e7ff;color:#1e3a8a" th:text="#{type.signWord}">签名</span>
+            <span th:if="${cert.certType=='enc'}"  class="badge" style="background:#fce7f3;color:#831843" th:text="#{type.encWord}">加密</span>
           </td>
           <td class="mono" style="font-size:11px;white-space:normal;line-height:1.35;" th:text="${cert.notBeforeFmt}"></td>
           <td class="mono" style="font-size:11px;white-space:normal;line-height:1.35;" th:text="${cert.notAfterFmt}"></td>
           <td class="mono" style="font-size:11px;white-space:normal;line-height:1.35;" th:text="${cert.createdAtFmt}"></td>
           <td style="white-space:nowrap;">
-            <span th:if="${cert.status=='valid'}"   class="badge badge-green">✔ 有效</span>
-            <span th:if="${cert.status=='revoked'}" class="badge badge-red">⛔ 已吊销</span>
-            <span th:if="${cert.status=='expired'}" class="badge badge-yellow">⏰ 已过期</span>
+            <span th:if="${cert.status=='valid'}"   class="badge badge-green" th:text="#{stats.valid}">✔ 有效</span>
+            <span th:if="${cert.status=='revoked'}" class="badge badge-red" th:text="#{stats.revoked}">⛔ 已吊销</span>
+            <span th:if="${cert.status=='expired'}" class="badge badge-yellow" th:text="#{status.expired}">⏰ 已过期</span>
           </td>
           <td style="white-space:nowrap;">
-            <span th:if="${cert.origin=='apply'}"   class="badge" style="background:#dcfce7;color:#166534;border:1.5px solid #166534">申请</span>
-            <span th:if="${cert.origin=='extend'}"  class="badge" style="background:#dbeafe;color:#1e40af;border:1.5px solid #1e40af">延期</span>
-            <span th:if="${cert.origin=='change'}"  class="badge" style="background:#fef9c3;color:#854d0e;border:1.5px solid #854d0e">变更</span>
-            <span th:if="${cert.origin=='reissue'}" class="badge" style="background:#fce7f3;color:#831843;border:1.5px solid #831843">补办</span>
+            <span th:if="${cert.origin=='apply'}"   class="badge" style="background:#dcfce7;color:#166534;border:1.5px solid #166534" th:text="#{origin.apply}">申请</span>
+            <span th:if="${cert.origin=='extend'}"  class="badge" style="background:#dbeafe;color:#1e40af;border:1.5px solid #1e40af" th:text="#{origin.extend}">延期</span>
+            <span th:if="${cert.origin=='change'}"  class="badge" style="background:#fef9c3;color:#854d0e;border:1.5px solid #854d0e" th:text="#{origin.change}">变更</span>
+            <span th:if="${cert.origin=='reissue'}" class="badge" style="background:#fce7f3;color:#831843;border:1.5px solid #831843" th:text="#{origin.reissue}">补办</span>
           </td>
           <td>
             <div class="flex gap-2">
-              <a th:href="@{/admin/certs/{sn}(sn=${cert.certSn})}" class="btn btn-blue" style="padding:4px 10px;font-size:12px;box-shadow:3px 3px 0 #111">详情</a>
+              <a th:href="@{/admin/certs/{sn}(sn=${cert.certSn})}" class="btn btn-blue" style="padding:4px 10px;font-size:12px;box-shadow:3px 3px 0 #111" th:text="#{common.details}">详情</a>
               <button th:if="${cert.status=='valid'}"
                       class="btn btn-red revoke-btn"
                       style="padding:4px 10px;font-size:12px;box-shadow:3px 3px 0 #111"
-                      th:data-sn="${cert.certSn}">吊销</button>
+                      th:data-sn="${cert.certSn}" th:text="#{action.revoke}">吊销</button>
             </div>
           </td>
         </tr>
         <tr th:if="${#lists.isEmpty(certs)}">
-          <td colspan="10" class="text-center py-12 text-ink/40 font-bold">暂无证书数据</td>
+          <td colspan="10" class="text-center py-12 text-ink/40 font-bold" th:text="#{certs.empty}">暂无证书数据</td>
         </tr>
       </tbody>
     </table>
@@ -201,16 +205,15 @@
 
   <!-- 分页 -->
   <div class="flex items-center justify-between mt-4">
-    <div class="text-sm font-bold" style="color:#111/60">
-      共 <span th:text="${total}">0</span> 条，第 <span th:text="${page+1}">1</span> / <span th:text="${totalPages}">1</span> 页
-    </div>
+    <div class="text-sm font-bold" style="color:#111/60"
+         th:text="#{pager.summary(${total}, ${page+1}, ${totalPages})}">共 0 条，第 1 / 1 页</div>
     <div class="flex gap-2">
       <a th:if="${page > 0}"
          th:href="@{/admin/certs(q=${q},type=${type},algo=${algo},status=${status},page=${page-1})}"
-         class="btn btn-ghost">‹ 上一页</a>
+         class="btn btn-ghost" th:text="#{pager.prev}">‹ 上一页</a>
       <a th:if="${page + 1 < totalPages}"
          th:href="@{/admin/certs(q=${q},type=${type},algo=${algo},status=${status},page=${page+1})}"
-         class="btn btn-black">下一页 ›</a>
+         class="btn btn-black" th:text="#{pager.next}">下一页 ›</a>
     </div>
   </div>
 
@@ -219,34 +222,44 @@
 <!-- 吊销模态框 -->
 <div id="revoke-modal" class="modal-overlay" onclick="if(event.target===this)closeRevokeModal()">
   <div style="background:#f5f1e8;border:4px solid #111;box-shadow:10px 10px 0 #111;padding:32px;max-width:480px;width:calc(100% - 40px)">
-    <h2 class="text-2xl font-black mb-2">⛔ 吊销证书</h2>
-    <p class="text-sm mb-1">序列号：<span id="revoke-sn" class="font-mono font-bold"></span></p>
-    <p class="text-sm mb-5 text-ink/60">此操作不可撤销，CRL 将立即更新</p>
+    <h2 class="text-2xl font-black mb-2" th:text="#{revoke.title}">⛔ 吊销证书</h2>
+    <p class="text-sm mb-1"><span th:text="#{common.serialLabel}">序列号：</span><span id="revoke-sn" class="font-mono font-bold"></span></p>
+    <p class="text-sm mb-5 text-ink/60" th:text="#{revoke.warning}">此操作不可撤销，CRL 将立即更新</p>
 
-    <div class="text-xs font-bold uppercase tracking-widest mb-3">选择吊销原因</div>
+    <div class="text-xs font-bold uppercase tracking-widest mb-3" th:text="#{common.selectReason}">选择吊销原因</div>
     <div class="grid grid-cols-2 gap-3 mb-6" id="reason-btns">
-      <button class="reason-btn btn btn-ghost" data-val="keyCompromise"   onclick="selectReason(this)">🔑 密钥泄露</button>
-      <button class="reason-btn btn btn-ghost" data-val="superseded"      onclick="selectReason(this)">🔄 已被替代</button>
-      <button class="reason-btn btn btn-ghost" data-val="cessationOfOperation" onclick="selectReason(this)">🏢 业务终止</button>
-      <button class="reason-btn btn btn-ghost" data-val="affiliationChanged" onclick="selectReason(this)">🚪 归属变更</button>
-      <button class="reason-btn btn btn-ghost" data-val="unspecified"     onclick="selectReason(this)">❓ 未指定（CRL 不体现原因）</button>
+      <button class="reason-btn btn btn-ghost" data-val="keyCompromise"   onclick="selectReason(this)" th:text="#{reason.keyCompromise}">🔑 密钥泄露</button>
+      <button class="reason-btn btn btn-ghost" data-val="superseded"      onclick="selectReason(this)" th:text="#{reason.superseded}">🔄 已被替代</button>
+      <button class="reason-btn btn btn-ghost" data-val="cessationOfOperation" onclick="selectReason(this)" th:text="#{reason.cessation}">🏢 业务终止</button>
+      <button class="reason-btn btn btn-ghost" data-val="affiliationChanged" onclick="selectReason(this)" th:text="#{reason.affiliationChanged}">🚪 归属变更</button>
+      <button class="reason-btn btn btn-ghost" data-val="unspecified"     onclick="selectReason(this)" th:text="#{reason.unspecified}">❓ 未指定（CRL 不体现原因）</button>
     </div>
 
     <div class="flex items-center gap-2 mb-6">
       <input type="checkbox" id="revoke-pair" checked class="w-4 h-4" style="accent-color:#dc2626"/>
-      <label for="revoke-pair" class="text-sm font-bold">同时吊销配对加密证书</label>
+      <label for="revoke-pair" class="text-sm font-bold" th:text="#{revoke.alsoPair}">同时吊销配对加密证书</label>
     </div>
 
     <div class="flex gap-3">
-      <button id="confirm-revoke-btn" class="btn btn-red flex-1" onclick="doRevoke()" disabled>确认吊销</button>
-      <button class="btn btn-ghost" onclick="closeRevokeModal()">取消</button>
+      <button id="confirm-revoke-btn" class="btn btn-red flex-1" onclick="doRevoke()" disabled th:text="#{revoke.confirm}">确认吊销</button>
+      <button class="btn btn-ghost" onclick="closeRevokeModal()" th:text="#{common.cancel}">取消</button>
     </div>
   </div>
 </div>
 
 <div id="toast-container" class="fixed bottom-6 right-6 flex flex-col gap-2 z-50"></div>
 
+<div id="i18n" hidden>
+  <span id="i18n-revoked" th:text="#{js.revoked}"></span>
+  <span id="i18n-revokedPair" th:text="#{js.revokedWithPair}"></span>
+  <span id="i18n-revokeFailed" th:text="#{js.revokeFailedPrefix}"></span>
+  <span id="i18n-requestFailed" th:text="#{js.requestFailedPrefix}"></span>
+  <span id="i18n-copiedSerial" th:text="#{js.copiedSerialPrefix}"></span>
+  <span id="i18n-copyFailed" th:text="#{js.copyFailed}"></span>
+  <span id="i18n-copyTimeout" th:text="#{js.copyTimeout}"></span>
+</div>
 <script>
+  function t(k) { return document.getElementById('i18n-' + k).textContent; }
   let currentSn = '';
   let selectedReason = '';
 
@@ -285,17 +298,17 @@
     .then(r => r.json())
     .then(data => {
       closeRevokeModal();
-      if (data.error) { toast('吊销失败: ' + data.error, 'error'); return; }
-      toast('证书已吊销' + (data.pairRevoked ? '（含配对加密证）' : ''), 'success');
+      if (data.error) { toast(t('revokeFailed') + data.error, 'error'); return; }
+      toast(data.pairRevoked ? t('revokedPair') : t('revoked'), 'success');
       setTimeout(() => location.reload(), 1000);
     })
-    .catch(e => toast('请求失败: ' + e, 'error'));
+    .catch(e => toast(t('requestFailed') + e, 'error'));
   }
   function copySn(td) {
     const sn = td.textContent.trim();
-    if (fallbackCopy(sn)) { toast('已复制序列号：' + sn, 'success'); return; }
+    if (fallbackCopy(sn)) { toast(t('copiedSerial') + sn, 'success'); return; }
     if (!(navigator.clipboard && window.isSecureContext)) {
-      toast('复制失败，请手动选择序列号', 'error');
+      toast(t('copyFailed'), 'error');
       return;
     }
     // 异步剪贴板在被浏览器挂起时可能一直不返回，加超时兜底，保证总有反馈
@@ -303,16 +316,16 @@
     const timer = setTimeout(() => {
       if (settled) return;
       settled = true;
-      toast('复制可能未成功，可手动选择序列号', 'error');
+      toast(t('copyTimeout'), 'error');
     }, 800);
     navigator.clipboard.writeText(sn).then(() => {
       if (settled) return;
       settled = true; clearTimeout(timer);
-      toast('已复制序列号：' + sn, 'success');
+      toast(t('copiedSerial') + sn, 'success');
     }).catch(() => {
       if (settled) return;
       settled = true; clearTimeout(timer);
-      toast('复制失败，请手动选择序列号', 'error');
+      toast(t('copyFailed'), 'error');
     });
   }
   function fallbackCopy(text) {

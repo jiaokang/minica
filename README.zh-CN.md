@@ -24,6 +24,9 @@
 - **完整生命周期** —— 延期、变更（换密钥）、补办、吊销，吊销后重建 CRL，证书内嵌 CRL 分发点。
 - **根证书管理** —— 生成 SM2/RSA 根、导入 PKCS#12（含私钥）或仅证书（信任锚）、设置每种算法的默认签发根。
 - **管理端** —— 证书统计、搜索筛选、详情页与 PEM 下载、CA 有效期进度、CRL 条目数、根证书管理。
+  中英文双语，可在页头切换。
+- **可选 API Key** —— 用 `X-API-Key` 或 `Authorization: Bearer` 保护 `/api/v1`，
+  CA 证书 / CRL 发布接口保持匿名。
 - **匿名发布接口** —— 验签方无需登录即可下载 CA 证书和 CRL。
 - **单 jar、无外部数据库** —— SQLite WAL 模式，启动时幂等执行 schema。
 
@@ -82,6 +85,7 @@ java -jar target/minica-1.0.0.jar \
 | `minica.admin-username` | `MINICA_ADMIN_USERNAME` | `admin` | 仅首次启动写入数据库 |
 | `minica.admin-password` | `MINICA_ADMIN_PASSWORD` | `admin123` | **必须改**。仅首次启动写入；之后以数据库中的哈希为准 |
 | `minica.validity-max-months` | `MINICA_VALIDITY_MAX_MONTHS` | `36` | API 允许的最长有效期（月） |
+| `minica.api-key` | `MINICA_API_KEY` | 空 | `/api/v1` 的 API Key，逗号分隔可配多个；留空则不鉴权（启动告警） |
 | `minica.default-subject` | `MINICA_DEFAULT_SUBJECT` | `C=CN,O=MiniCA,OU=MiniCA,CN=MiniCA Root CA` | 自动生成根的主体 DN |
 
 ### Docker 说明
@@ -124,8 +128,25 @@ java -jar target/minica-1.0.0.jar \
 ```bash
 curl -s -X POST http://127.0.0.1:18081/api/v1/certs \
   -H 'Content-Type: application/json' \
+  -H 'X-API-Key: <你的 MINICA_API_KEY>' \
   -d '{"csr":"<base64 DER PKCS#10>","certType":"dual","validityMonths":12,"keyId":"demo-001"}'
 ```
+
+### 鉴权
+
+设置 `MINICA_API_KEY`（或 `minica.api-key`）后，所有 `/api/v1` 接口都需要凭据：
+
+```bash
+# 两种头都可以
+curl -H 'X-API-Key: <key>'  http://127.0.0.1:18081/api/v1/cas
+curl -H 'Authorization: Bearer <key>' http://127.0.0.1:18081/api/v1/cas
+```
+
+- 支持逗号分隔的多个 key，可在不停机的情况下轮换。
+- 比较使用定长比较，失败会记录客户端地址。
+- 缺少或错误的 key 返回 `401`，带 `WWW-Authenticate: Bearer` 和 JSON 错误体。
+- `GET /api/v1/health`、`/health`、`/ca/{caRef}.crt`、`/ca/{caRef}.crl` 永远不需要凭据。
+- 未配置 key 时接口保持开放，启动日志会告警 —— 除了一次性本地实例，都应该配置。
 
 完整请求/响应说明见 [docs/api-integration.md](docs/api-integration.md)。
 
@@ -144,7 +165,9 @@ curl -s -X POST http://127.0.0.1:18081/api/v1/certs \
 - **CA 管理页** —— 有效期进度条、CRL 条目数、下载 CA 证书与 CRL、重建 CRL。
 - **根证书页** —— 生成 SM2/RSA 根、导入 PKCS#12（含私钥）或仅证书、按算法设为默认。
 
-界面为中文，主题为 Neo-brutalism（粗黑边框、硬阴影、纸感底色）。
+界面支持中英文，用页头的 `中文 / EN` 切换（保存在 `minica_lang` cookie 里），
+也可以在任何管理端地址后加 `?lang=en` / `?lang=zh-CN`。
+主题为 Neo-brutalism（粗黑边框、硬阴影、纸感底色）。
 
 ---
 
@@ -156,11 +179,21 @@ curl -s -X POST http://127.0.0.1:18081/api/v1/certs \
 
 ```bash
 ./mvnw -DskipTests package    # → target/minica-1.0.0.jar
-./mvnw verify                 # 13 个集成测试
+./mvnw verify                 # 21 个测试（13 集成 + 8 单元）
 ```
 
 测试覆盖：SM2 单证/双证、RSA、延期、变更、补办、吊销、CRL 内容与原因映射、
-有效期边界、非法国家码 DN、伪造 CSR。
+有效期边界、非法国家码 DN、伪造 CSR，以及 API Key 拦截器。
+
+### 管理端样式
+
+Tailwind 已预编译进 `src/main/resources/static/css/tailwind.css` 并随仓库提交，
+**构建和运行都不需要 Node.js**。只有在改模板或 `tailwind.config.js` 时才需要重新生成：
+
+```bash
+npm install        # 仅首次
+npm run build:css  # 重新生成已提交的 CSS
+```
 
 ---
 

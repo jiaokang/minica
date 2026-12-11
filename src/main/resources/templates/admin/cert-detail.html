@@ -1,11 +1,10 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org" lang="zh">
+<html xmlns:th="http://www.thymeleaf.org" th:lang="${#locale.language}" lang="zh">
 <head>
   <meta charset="UTF-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-  <title>证书详情 - MiniCA</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script>tailwind.config={theme:{extend:{colors:{ink:'#111111',paper:'#f5f1e8',orange:'#ff5e00',blue:'#2563eb',green:'#16a34a',red:'#dc2626',yellow:'#facc15'},boxShadow:{'hard':'6px 6px 0 #111111','hard-sm':'4px 4px 0 #111111'}}}}</script>
+  <title th:text="#{title.detail}">证书详情 - MiniCA</title>
+  <link rel="stylesheet" href="/css/tailwind.css"/>
   <style>
     body{background:#f5f1e8;color:#111;font-family:'Inter','PingFang SC',sans-serif;}
     .btn{display:inline-flex;align-items:center;gap:5px;padding:7px 16px;font-weight:700;border:3px solid #111;box-shadow:4px 4px 0 #111;cursor:pointer;transition:transform 120ms,box-shadow 120ms;font-size:13px;text-decoration:none;}
@@ -41,20 +40,27 @@
   </div>
   <div class="flex items-center gap-4 text-sm">
     <span th:text="${adminUser}" style="color:rgba(245,241,232,.55)"></span>
-    <a href="/admin/logout" class="font-bold" style="color:#facc15;text-decoration:none;">退出</a>
+    <div class="flex items-center gap-1">
+      <a th:href="@{/admin/lang(lang='zh-CN')}"
+         th:style="${#locale.language.startsWith('zh')} ? 'color:#fff;text-decoration:underline;font-size:12px' : 'color:#facc15;text-decoration:none;font-size:12px'">中文</a>
+      <span style="color:rgba(245,241,232,.35);font-size:12px">|</span>
+      <a th:href="@{/admin/lang(lang='en')}"
+         th:style="${#locale.language.startsWith('en')} ? 'color:#fff;text-decoration:underline;font-size:12px' : 'color:#facc15;text-decoration:none;font-size:12px'">EN</a>
+    </div>
+    <a href="/admin/logout" class="font-bold" style="color:#facc15;text-decoration:none;" th:text="#{nav.logout}">退出</a>
   </div>
 </div>
 <!-- Tab -->
 <div class="flex px-6 pt-4 gap-0" style="border-bottom:3px solid #111">
-  <a href="/admin/certs" class="tab tab-active">📜 证书</a>
-  <a href="/admin/cas"   class="tab">🏛 CA 管理</a>
-  <a href="/admin/roots" class="tab">🔑 根证书</a>
+  <a href="/admin/certs" class="tab tab-active" th:text="#{nav.certs}">📜 证书</a>
+  <a href="/admin/cas"   class="tab" th:text="#{nav.cas}">🏛 CA 管理</a>
+  <a href="/admin/roots" class="tab" th:text="#{nav.roots}">🔑 根证书</a>
 </div>
 
 <div class="p-6 max-w-5xl">
   <!-- 面包屑 -->
   <div class="flex items-center gap-2 mb-5 text-sm font-bold">
-    <a href="/admin/certs" class="text-blue-600 hover:underline">证书列表</a>
+    <a href="/admin/certs" class="text-blue-600 hover:underline" th:text="#{common.certList}">证书列表</a>
     <span>›</span>
     <span class="mono text-xs" th:text="${cert.certSn}"></span>
   </div>
@@ -62,64 +68,64 @@
   <!-- 状态大标题 -->
   <div class="flex flex-wrap items-start gap-4 mb-6">
     <div>
-      <h1 class="text-3xl font-black tracking-tight mb-1">证书详情</h1>
+      <h1 class="text-3xl font-black tracking-tight mb-1" th:text="#{detail.title}">证书详情</h1>
       <p class="text-sm text-ink/60 mono" th:text="${cert.certSn}"></p>
     </div>
     <div class="ml-auto flex items-center gap-3">
-      <span th:if="${cert.status=='valid'}"   class="badge badge-green text-base px-4 py-2">✔ 有效</span>
-      <span th:if="${cert.status=='revoked'}" class="badge badge-red text-base px-4 py-2">⛔ 已吊销</span>
-      <span th:if="${cert.status=='expired'}" class="badge badge-yellow text-base px-4 py-2">⏰ 已过期</span>
+      <span th:if="${cert.status=='valid'}"   class="badge badge-green text-base px-4 py-2" th:text="#{stats.valid}">✔ 有效</span>
+      <span th:if="${cert.status=='revoked'}" class="badge badge-red text-base px-4 py-2" th:text="#{stats.revoked}">⛔ 已吊销</span>
+      <span th:if="${cert.status=='expired'}" class="badge badge-yellow text-base px-4 py-2" th:text="#{status.expired}">⏰ 已过期</span>
       <button th:if="${cert.status=='valid'}"
-              class="btn btn-red" onclick="openRevokeModal()">⛔ 吊销</button>
+              class="btn btn-red" onclick="openRevokeModal()" th:text="#{action.revoke}">⛔ 吊销</button>
     </div>
   </div>
 
   <!-- 信息双列卡片 -->
   <div class="grid grid-cols-1 md:grid-cols-2 gap-3 mb-6">
     <div class="field-card">
-      <div class="field-label">证书类型</div>
+      <div class="field-label" th:text="#{detail.certType}">证书类型</div>
       <div class="field-value">
-        <span th:if="${cert.certType=='sign'}" class="badge" style="background:#e0e7ff;color:#1e3a8a">签名证书</span>
-        <span th:if="${cert.certType=='enc'}"  class="badge" style="background:#fce7f3;color:#831843">加密证书</span>
+        <span th:if="${cert.certType=='sign'}" class="badge" style="background:#e0e7ff;color:#1e3a8a" th:text="#{type.sign}">签名证书</span>
+        <span th:if="${cert.certType=='enc'}"  class="badge" style="background:#fce7f3;color:#831843" th:text="#{type.enc}">加密证书</span>
       </div>
     </div>
     <div class="field-card">
-      <div class="field-label">密钥算法</div>
+      <div class="field-label" th:text="#{detail.keyAlgorithm}">密钥算法</div>
       <div class="field-value">
         <span th:if="${cert.keyAlgo=='SM2'}" class="badge badge-blue" th:text="${cert.keyAlgo}"></span>
         <span th:if="${cert.keyAlgo=='RSA'}" class="badge badge-gray" th:text="${cert.keyAlgo}"></span>
       </div>
     </div>
     <div class="field-card md:col-span-2">
-      <div class="field-label">主题 DN</div>
+      <div class="field-label" th:text="#{common.subjectDn}">主题 DN</div>
       <div class="field-value mono text-xs" th:text="${cert.subjectDn}"></div>
     </div>
     <div class="field-card">
-      <div class="field-label">生效时间</div>
+      <div class="field-label" th:text="#{detail.notBefore}">生效时间</div>
       <div class="field-value mono text-xs" th:text="${cert.notBeforeFmt}"></div>
     </div>
     <div class="field-card">
-      <div class="field-label">到期时间</div>
+      <div class="field-label" th:text="#{detail.notAfter}">到期时间</div>
       <div class="field-value mono text-xs" th:text="${cert.notAfterFmt}"></div>
     </div>
     <div class="field-card">
-      <div class="field-label">来源</div>
+      <div class="field-label" th:text="#{common.origin}">来源</div>
       <div class="field-value" th:text="${cert.origin}"></div>
     </div>
     <div class="field-card">
-      <div class="field-label">签发 CA</div>
+      <div class="field-label" th:text="#{detail.issuerCa}">签发 CA</div>
       <div class="field-value mono text-xs" th:text="${cert.caRef}"></div>
     </div>
     <div class="field-card" th:if="${cert.keyId}">
-      <div class="field-label">外部标识 (keyId)</div>
+      <div class="field-label" th:text="#{detail.keyId}">外部标识 (keyId)</div>
       <div class="field-value mono text-xs" th:text="${cert.keyId}"></div>
     </div>
     <div class="field-card" th:if="${cert.revokedAt}">
-      <div class="field-label">吊销时间</div>
+      <div class="field-label" th:text="#{detail.revokedAt}">吊销时间</div>
       <div class="field-value mono text-xs" style="color:#dc2626" th:text="${cert.revokedAtFmt}"></div>
     </div>
     <div class="field-card" th:if="${cert.revokeReason}">
-      <div class="field-label">吊销原因</div>
+      <div class="field-label" th:text="#{detail.revokeReason}">吊销原因</div>
       <div class="field-value" style="color:#dc2626" th:text="${cert.revokeReason}"></div>
     </div>
   </div>
@@ -127,59 +133,65 @@
   <!-- 关联证书 -->
   <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
     <div th:if="${pairCert}" style="border:3px solid #2563eb;box-shadow:4px 4px 0 #2563eb;background:#fff;padding:16px;">
-      <div class="text-xs font-black uppercase tracking-widest mb-2" style="color:#2563eb">🔗 配对证书</div>
+      <div class="text-xs font-black uppercase tracking-widest mb-2" style="color:#2563eb" th:text="#{detail.pairCert}">🔗 配对证书</div>
       <div class="mono text-xs mb-2" th:text="${pairCert.certSn}"></div>
-      <div class="text-xs mb-1" th:text="${pairCert.certType=='enc'?'加密证书':'签名证书'}"></div>
-      <a th:href="@{/admin/certs/{sn}(sn=${pairCert.certSn})}" class="btn btn-blue" style="font-size:12px;padding:4px 12px;box-shadow:3px 3px 0 #111">查看 →</a>
+      <div class="text-xs mb-1" th:text="${pairCert.certType=='enc' ? #messages.msg('type.enc') : #messages.msg('type.sign')}"></div>
+      <a th:href="@{/admin/certs/{sn}(sn=${pairCert.certSn})}" class="btn btn-blue" style="font-size:12px;padding:4px 12px;box-shadow:3px 3px 0 #111" th:text="#{common.view}">查看 →</a>
     </div>
     <div th:if="${oldCert}" style="border:3px solid #d97706;box-shadow:4px 4px 0 #d97706;background:#fff;padding:16px;">
-      <div class="text-xs font-black uppercase tracking-widest mb-2" style="color:#d97706">📋 前一张证书</div>
+      <div class="text-xs font-black uppercase tracking-widest mb-2" style="color:#d97706" th:text="#{detail.previousCert}">📋 前一张证书</div>
       <div class="mono text-xs mb-2" th:text="${oldCert.certSn}"></div>
-      <span th:if="${oldCert.revokedAt}" class="badge badge-red text-xs">已吊销</span>
-      <a th:href="@{/admin/certs/{sn}(sn=${oldCert.certSn})}" class="btn btn-ghost" style="font-size:12px;padding:4px 12px;box-shadow:3px 3px 0 #111;margin-left:8px;">查看 →</a>
+      <span th:if="${oldCert.revokedAt}" class="badge badge-red text-xs" th:text="#{status.revoked}">已吊销</span>
+      <a th:href="@{/admin/certs/{sn}(sn=${oldCert.certSn})}" class="btn btn-ghost" style="font-size:12px;padding:4px 12px;box-shadow:3px 3px 0 #111;margin-left:8px;" th:text="#{common.view}">查看 →</a>
     </div>
   </div>
 
   <!-- PEM 展示 -->
   <div class="mb-6">
     <div class="flex items-center justify-between mb-2">
-      <div class="font-black text-sm uppercase tracking-wider">PEM 证书内容</div>
-      <button onclick="copyPem()" class="btn btn-black" style="font-size:12px;padding:5px 14px;box-shadow:3px 3px 0 #111">📋 复制</button>
+      <div class="font-black text-sm uppercase tracking-wider" th:text="#{detail.pem}">PEM 证书内容</div>
+      <button onclick="copyPem()" class="btn btn-black" style="font-size:12px;padding:5px 14px;box-shadow:3px 3px 0 #111" th:text="#{detail.copy}">📋 复制</button>
     </div>
     <div class="pem-block" id="pem-content" th:text="${certPem}"></div>
   </div>
 
   <!-- 操作按钮 -->
   <div class="flex gap-3 flex-wrap">
-    <a href="/admin/certs" class="btn btn-ghost">← 返回列表</a>
-    <button onclick="downloadPem()" class="btn btn-black">⬇ 下载 PEM</button>
+    <a href="/admin/certs" class="btn btn-ghost" th:text="#{detail.back}">← 返回列表</a>
+    <button onclick="downloadPem()" class="btn btn-black" th:text="#{detail.downloadPem}">⬇ 下载 PEM</button>
   </div>
 </div>
 
 <!-- 吊销模态框 -->
 <div id="revoke-modal" class="modal-overlay" onclick="if(event.target===this)closeRevokeModal()">
   <div style="background:#f5f1e8;border:4px solid #111;box-shadow:10px 10px 0 #111;padding:32px;max-width:480px;width:calc(100% - 40px)">
-    <h2 class="text-2xl font-black mb-4">⛔ 吊销证书</h2>
+    <h2 class="text-2xl font-black mb-4" th:text="#{revoke.title}">⛔ 吊销证书</h2>
     <div class="grid grid-cols-2 gap-3 mb-5">
-      <button class="reason-btn btn btn-ghost" data-val="keyCompromise"        onclick="selectReason(this)">🔑 密钥泄露</button>
-      <button class="reason-btn btn btn-ghost" data-val="superseded"           onclick="selectReason(this)">🔄 已被替代</button>
-      <button class="reason-btn btn btn-ghost" data-val="cessationOfOperation" onclick="selectReason(this)">🏢 业务终止</button>
-      <button class="reason-btn btn btn-ghost" data-val="unspecified"          onclick="selectReason(this)">❓ 其他原因</button>
+      <button class="reason-btn btn btn-ghost" data-val="keyCompromise"        onclick="selectReason(this)" th:text="#{reason.keyCompromise}">🔑 密钥泄露</button>
+      <button class="reason-btn btn btn-ghost" data-val="superseded"           onclick="selectReason(this)" th:text="#{reason.superseded}">🔄 已被替代</button>
+      <button class="reason-btn btn btn-ghost" data-val="cessationOfOperation" onclick="selectReason(this)" th:text="#{reason.cessation}">🏢 业务终止</button>
+      <button class="reason-btn btn btn-ghost" data-val="unspecified"          onclick="selectReason(this)" th:text="#{reason.other}">❓ 其他原因</button>
     </div>
     <div class="flex items-center gap-2 mb-5">
       <input type="checkbox" id="revoke-pair" checked class="w-4 h-4"/>
-      <label for="revoke-pair" class="text-sm font-bold">同时吊销配对加密证书</label>
+      <label for="revoke-pair" class="text-sm font-bold" th:text="#{revoke.alsoPair}">同时吊销配对加密证书</label>
     </div>
     <div class="flex gap-3">
-      <button id="confirm-revoke-btn" class="btn btn-red flex-1" onclick="doRevoke()" disabled>确认吊销</button>
-      <button class="btn btn-ghost" onclick="closeRevokeModal()">取消</button>
+      <button id="confirm-revoke-btn" class="btn btn-red flex-1" onclick="doRevoke()" disabled th:text="#{revoke.confirm}">确认吊销</button>
+      <button class="btn btn-ghost" onclick="closeRevokeModal()" th:text="#{common.cancel}">取消</button>
     </div>
   </div>
 </div>
 
 <div id="toast-container" class="fixed bottom-6 right-6 flex flex-col gap-2 z-50"></div>
 
-<script th:inline="javascript">
+<div id="i18n" hidden>
+  <span id="i18n-failed" th:text="#{js.failedPrefix}"></span>
+  <span id="i18n-revoked" th:text="#{js.revoked}"></span>
+  <span id="i18n-copiedToClipboard" th:text="#{js.copiedToClipboard}"></span>
+</div>
+<script>
+  function t(k) { return document.getElementById('i18n-' + k).textContent; }
   const certSn = /*[[${cert.certSn}]]*/ '';
   let selectedReason = '';
 
@@ -198,14 +210,14 @@
       body: JSON.stringify({certSN: certSn, reason: selectedReason, revokePair})
     }).then(r=>r.json()).then(data=>{
       closeRevokeModal();
-      if (data.error) { toast('失败: '+data.error,'error'); return; }
-      toast('已吊销','success');
+      if (data.error) { toast(t('failed')+data.error,'error'); return; }
+      toast(t('revoked'),'success');
       setTimeout(()=>location.reload(),900);
     });
   }
   function copyPem() {
     navigator.clipboard.writeText(document.getElementById('pem-content').textContent)
-      .then(()=>toast('已复制到剪贴板','success'));
+      .then(()=>toast(t('copiedToClipboard'),'success'));
   }
   function downloadPem() {
     const blob = new Blob([document.getElementById('pem-content').textContent],{type:'text/plain'});
