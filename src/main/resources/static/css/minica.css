@@ -5,13 +5,13 @@
  * component styles. Add new shared components here instead of duplicating them in
  * every template; new pages just need:
  *   <link rel="stylesheet" href="/css/minica.css"/>
+ *   <script src="/js/brutal-select.js" defer></script>
  */
 
-/* ── Native <select> → neo-brutalist dropdown ──────────────────────────────
- * Browsers cannot style the open popup, so the closed control is what we own:
- * flat paper background, 3px ink border, hard offset shadow, blocky chevron.
- * background-image is set on select.input-field (0,1,1) to beat the
- * `.input-field { background: … }` shorthand (0,1,0) in the page styles. */
+/* ── Native <select>: fallback look when JS is unavailable ─────────────────
+ * The open popup is drawn by the browser/OS and cannot be themed at all, so
+ * brutal-select.js hides the real <select> and renders a themed listbox on top.
+ * These rules only matter if that script never runs. */
 select.input-field {
   -webkit-appearance: none;
   -moz-appearance: none;
@@ -29,12 +29,12 @@ select.input-field {
 select.input-field:hover {
   background-color: #fff;
   box-shadow: 4px 4px 0 #111111;
-  transform: translate(-1px, -1px);
 }
 
+/* Ink, not accent colour: the old orange focus ring read as a stray yellow box. */
 select.input-field:focus,
 select.input-field:focus-visible {
-  outline: 3px solid #ff5e00;
+  outline: 2px solid #111111;
   outline-offset: 2px;
   box-shadow: 4px 4px 0 #111111;
 }
@@ -43,19 +43,135 @@ select.input-field:disabled {
   opacity: .55;
   cursor: not-allowed;
   box-shadow: none;
-  transform: none;
 }
 
-/* Open popup items (best effort: Chromium/Firefox honour these) */
-select.input-field option {
+/* Hidden proxy: still submits with the form and keeps .value readable from JS */
+select.input-field.bsel-native {
+  display: none;
+}
+
+/* ── Themed dropdown (brutal-select.js) ──────────────────────────────────── */
+.bsel {
+  position: relative;
+  display: block;
+  min-width: 130px;
+}
+
+.bsel-trigger {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  min-width: 130px;
+  padding: 8px 12px;
   background: #ffffff;
   color: #111111;
+  font-family: inherit;
+  font-size: 13px;
   font-weight: 700;
-  padding: 6px 10px;
+  line-height: 1.2;
+  text-align: left;
+  border: 3px solid #111111;
+  border-radius: 0;
+  cursor: pointer;
+  transition: transform 120ms, box-shadow 120ms, background-color 120ms, color 120ms;
 }
 
-select.input-field option:checked,
-select.input-field option:focus {
+.bsel-trigger:hover {
+  transform: translate(-1px, -1px);
+  box-shadow: 4px 4px 0 #111111;
+}
+
+.bsel-trigger:focus-visible {
+  outline: 2px solid #111111;
+  outline-offset: 2px;
+}
+
+/* Open state inverts the control, like the other neo-brutalist "pressed" states */
+.bsel[data-open="true"] .bsel-trigger {
+  background: #111111;
+  color: #f5f1e8;
+  box-shadow: 4px 4px 0 #111111;
+}
+
+.bsel-label {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.bsel-arrow {
+  flex: 0 0 auto;
+  width: 9px;
+  height: 9px;
+  margin-top: -4px;
+  border-right: 3px solid #111111;
+  border-bottom: 3px solid #111111;
+  transform: rotate(45deg);
+  transition: transform 120ms, border-color 120ms;
+}
+
+.bsel[data-open="true"] .bsel-arrow {
+  margin-top: 2px;
+  border-color: #f5f1e8;
+  transform: rotate(-135deg);
+}
+
+.bsel-panel {
+  position: absolute;
+  z-index: 60;
+  top: calc(100% + 6px);
+  left: 0;
+  min-width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  background: #ffffff;
+  border: 3px solid #111111;
+  box-shadow: 6px 6px 0 #111111;
+  max-height: 280px;
+  overflow-y: auto;
+}
+
+/* Flip upwards when there is no room below the trigger */
+.bsel-panel--up {
+  top: auto;
+  bottom: calc(100% + 6px);
+  box-shadow: 6px -6px 0 #111111;
+}
+
+.bsel-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 12px;
+  font-size: 13px;
+  font-weight: 700;
+  color: #111111;
+  background: #ffffff;
+  border-bottom: 2px solid #111111;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.bsel-option:last-child {
+  border-bottom: none;
+}
+
+.bsel-option[data-active="true"],
+.bsel-option:hover {
   background: #ff5e00;
+  color: #ffffff;
+}
+
+.bsel-option[aria-selected="true"]::after {
+  content: "✓";
+  font-weight: 900;
+}
+
+.bsel-option[data-active="true"][aria-selected="true"]::after,
+.bsel-option:hover[aria-selected="true"]::after {
   color: #ffffff;
 }
